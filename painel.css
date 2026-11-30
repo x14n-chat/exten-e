@@ -592,3 +592,22 @@
 .mx-ad{border-radius:14px;transition:border-color .15s ease}
 .mx-ad:hover{border-color:#627b3e}
 .mx-lado h5{font-weight:700}
+
+/* Snip: níveis de longevidade */
+.mx-ad[class*="sn-tier-"]{position:relative;isolation:isolate}
+.sn-tier-banner{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px;font-size:11px;font-weight:800;border-radius:12px 12px 0 0;background:#20271e;color:#b8c5b1;border-bottom:1px solid #38432f}
+.sn-tier-banner small{font-size:10px;font-weight:600;white-space:nowrap}
+.sn-tier-validacao .sn-tier-banner{background:#142d3d;color:#9bdbff;border-color:#29597b}
+.sn-tier-ouro .sn-tier-banner{background:linear-gradient(100deg,#493313,#251c10);color:#ffdb78;border-color:#a17a2c}
+.mx-ad.sn-tier-ouro{border-color:#9b752b}
+.sn-tier-fogo .sn-tier-banner{background:linear-gradient(100deg,#6b270c,#31170d);color:#ffd19b;border-color:#f08735}
+.mx-ad.sn-tier-fogo{border-color:#ed782a;box-shadow:0 0 12px #f46d2538}
+.sn-tier-fogo::before,.sn-tier-fogo::after{content:"";position:absolute;pointer-events:none;top:12%;bottom:12%;width:5px;border-radius:50%;background:linear-gradient(0deg,transparent,#ff4400,#ffcf55,transparent);filter:blur(2px);animation:sn-flame 1.7s ease-in-out infinite alternate;z-index:2}
+.sn-tier-fogo::before{left:0}.sn-tier-fogo::after{right:0;animation-delay:-.8s}
+@keyframes sn-flame{from{opacity:.45;transform:scaleY(.8)}to{opacity:1;transform:scaleY(1.06)}}
+.sn-tier-diamante .sn-tier-banner{background:linear-gradient(115deg,#163b50,#24495c,#182c4d);color:#bdf8ff;border-color:#8ce9ff}
+.mx-ad.sn-tier-diamante{border:2px solid #8ce9ff;box-shadow:0 0 8px #6ce9ff66,0 0 18px #698bff38}
+.sn-tier-diamante::after{content:"✦";position:absolute;top:2px;right:6px;color:#eaffff;pointer-events:none;text-shadow:0 0 8px #7deaff;animation:sn-spark 2s ease-in-out infinite alternate}
+@keyframes sn-spark{from{opacity:.35}to{opacity:1}}
+.sn-tier-inativo .sn-tier-banner{background:#252525;color:#aaa;border-color:#444}
+@media(prefers-reduced-motion:reduce){.sn-tier-fogo::before,.sn-tier-fogo::after,.sn-tier-diamante::after{animation:none}}
