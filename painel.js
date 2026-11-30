@@ -524,14 +524,25 @@
       (arr.length > fatia.length ? `<div style="text-align:center;margin-top:20px"><button class="mx-btn sec" data-a="mais">Mostrar mais (${arr.length - fatia.length})</button></div>` : '');
   }
 
+  function snipNivel(a,d) {
+    if (!a.ativo) return ['inativo','⏹','Encerrado'];
+    if (!a.ini) return ['teste','◷','Sem data'];
+    if (d >= 60) return ['diamante','💎','Diamante'];
+    if (d >= 30) return ['fogo','🔥','Oferta em destaque'];
+    if (d >= 10) return ['ouro','🏆','Potencial de escala'];
+    if (d >= 5) return ['validacao','📈','Em validação'];
+    return ['teste','🧪','Testando oferta'];
+  }
   function cartao(a, T) {
     const n = T && mapas(T)._n.get(a.id), d = n ? n.d : diasDe(a), salvo = !!E.salvos[a.id], host = n ? n.h : hostDe(a.link);
     const cat = n ? n.c : categoria(a), vars = a.vars || 1;
     const video = a.fmt === 'VIDEO' && urlOk(a.video);
     const midia = urlOk(a.thumb) ? `<div class="mx-midia" data-a="expandir" title="Clique para ver os detalhes"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumb)}" alt="">${video ? `<button class="play" data-a="play" title="Tocar o vídeo aqui"><span>${I.play}</span></button>` : ''}</div>` : '<div class="mx-midia vazia" data-a="expandir">sem mídia</div>';
     const sub = [n ? n.np + (n.np === 1 ? ' anúncio na busca' : ' anúncios na busca') : '', host].filter(Boolean).join(' · ') || 'no ar desde ' + dataBR(a.ini);
+    const [nivel,iconeNivel,nomeNivel] = snipNivel(a,d);
     const lblDias = (d === 1 ? 'dia' : 'dias') + (a.ativo ? ' rodando' : ' no ar');
-    return `<article class="mx-ad" data-id="${esc(a.id)}">
+    return `<article class="mx-ad sn-tier-${nivel}" data-id="${esc(a.id)}">
+      <div class="sn-tier-banner" title="Classificação por tempo de atividade; não comprova vendas ou lucro"><span>${iconeNivel} ${nomeNivel}</span><small>${a.ini ? d + ' dias' : 'Data indisponível'}</small></div>
       <div class="mx-ad-bar"><span class="mx-b sn-score" title="Indicador estimado, não comprova vendas">Score ${Snip.score(a,n?n.np:1)}/100</span><span class="mx-b dias ${d >= 21 ? 'q' : ''}" title="No ar desde ${esc(dataBR(a.ini))}">${I.cal}<b>${d}</b> ${lblDias}</span>
         <span class="mx-b" title="Quantas variações do mesmo criativo estão no ar">${vars} ${vars === 1 ? 'variação' : 'variações'}</span>
         ${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}" title="Onde o anúncio leva">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}</div>
