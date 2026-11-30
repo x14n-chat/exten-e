@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Minera Easy",
-  "version": "1.4.2",
+  "name": "Minera Snip",
+  "version": "2.0.0",
   "description": "Encontre ofertas escaladas na Biblioteca de Anúncios da Meta, com filtros e lista local.",
   "icons": {
     "16": "icones/16.png",
@@ -10,7 +10,7 @@
     "128": "icones/128.png"
   },
   "action": {
-    "default_title": "Abrir o Minera Easy"
+    "default_title": "Abrir o Minera Snip"
   },
   "background": {
     "service_worker": "background.js"
@@ -41,6 +41,7 @@
       "js": [
         "config.js",
         "comum.js",
+        "snip.js",
         "painel.js"
       ],
       "run_at": "document_start"
