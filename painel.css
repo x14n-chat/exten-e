@@ -565,3 +565,30 @@
 @media (max-width:1000px){.mx-ind-l1,.mx-ind-l2{grid-template-columns:1fr}.mx-ind-kpis{grid-template-columns:repeat(2,1fr)}.mx-ind-kpis div:last-child{grid-column:1/-1}}
 @media (max-width:640px){.mx-ind-topo{flex-direction:column;align-items:flex-start}.mx-ind-lista li{grid-template-columns:auto 1fr auto}.mx-ind-lista li em{grid-column:2/-1;justify-self:start}.mx-ind-link .botoes{grid-template-columns:1fr}.mx-ind-link .caixa{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){.mx-ind-carrega i{animation:none}}
+
+
+/* Minera Snip — filtros de destino */
+.sn-destinos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 16px}
+.sn-dest{display:flex;align-items:center;gap:5px;min-width:0;padding:8px 6px;border:1px solid #354229;border-radius:8px;background:#151b10;color:#c7d3b9;font:inherit;font-size:11px;cursor:pointer;text-align:left}
+.sn-dest svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.sn-dest span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sn-dest b{margin-left:auto;font-size:10px;opacity:.8}
+.sn-dest:hover{border-color:#a3e635;color:#e8f8d6}
+.sn-dest.on{background:#a3e635;border-color:#a3e635;color:#132004;font-weight:700}
+.sn-dest:focus-visible{outline:2px solid #a3e635;outline-offset:2px}
+.sn-dest-top{padding:12px 14px;margin:10px 0 16px;border:1px solid #303b26;background:#11170e;border-radius:12px}
+.sn-dest-top>span{font-size:12px;font-weight:700;color:#c9d6bf}
+.sn-destinos.sn-rapidos{display:flex;flex-wrap:wrap;margin:9px 0 0;gap:7px}
+.sn-rapidos .sn-dest{padding:8px 11px;min-width:fit-content}
+.mx-b.sn-dest-tag.whatsapp{color:#79efa8;background:#143a25;border-color:#286b43}
+.mx-b.sn-dest-tag.pagamento{color:#ffd477;background:#392d13;border-color:#72571d}
+.mx-b.sn-dest-tag.site{color:#a4c9ff;background:#182c43;border-color:#34577c}
+.mx-b.sn-dest-tag.instagram{color:#ff9ac7;background:#391b30;border-color:#75385b}
+.mx-b.sn-dest-tag.marketplace{color:#ffb487;background:#382719;border-color:#80532c}
+.mx-b.sn-score{color:#d4f89d;background:#293d15;border-color:#527c24;font-weight:700}
+.mx-ad .mx-ad-bar{flex-wrap:wrap;gap:5px}
+.mx-ad .mx-midia{overflow:hidden}
+.mx-ad .mx-midia img{object-fit:contain;background:#0c100a}
+.mx-ad{border-radius:14px;transition:border-color .15s ease}
+.mx-ad:hover{border-color:#627b3e}
+.mx-lado h5{font-weight:700}
