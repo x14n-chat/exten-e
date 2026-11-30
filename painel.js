@@ -211,14 +211,12 @@
   function snipModelar(a,T) {
     const n=T&&mapas(T)._n.get(a.id);
     const info={...a,dias:a.ini?diasDe(a):null,destino:categoria(a),score:Snip.score(a,n?n.np:1),biblioteca:location.origin+'/ads/library/?id='+encodeURIComponent(a.id)};
-    modal('<div class="sn-model-modal"><h3>Modelar com ChatGPT</h3><p>Use a estratégia do anúncio como inspiração para criar uma oferta original.</p><label>Seu produto (opcional)<input id="sn-product" placeholder="Ex.: 500 atividades de caligrafia"></label><label>Seu preço (opcional)<input id="sn-price" placeholder="Ex.: R$ 9,90"></label><label>O que deseja criar?<select id="sn-mode"><option value="completa">Oferta completa</option><option value="copy">Textos para Meta Ads</option><option value="pagina">Página de vendas</option><option value="criativos">Ideias de criativos</option><option value="whatsapp">Funil de WhatsApp</option></select></label><label>Prompt gerado<textarea id="sn-generated" readonly rows="8"></textarea></label><p class="mx-sub" id="sn-note">O botão copia o prompt e abre o ChatGPT. Cole e envie na nova conversa.</p><div class="mx-linha"><button class="sn-model-btn" id="sn-launch">Copiar e abrir ChatGPT</button><button class="mx-btn sec" id="sn-only-copy">Copiar</button><button class="mx-btn sec" id="sn-exit">Fechar</button></div></div>',(f,close)=>{
-      const q=id=>f.querySelector(id), refresh=()=>{q('#sn-generated').value=Snip.modelPrompt(info,{produto:q('#sn-product').value,preco:q('#sn-price').value,modo:q('#sn-mode').value});};
-      ['#sn-product','#sn-price','#sn-mode'].forEach(id=>q(id).addEventListener('input',refresh));refresh();
-      const copy=async()=>{try{await navigator.clipboard.writeText(q('#sn-generated').value);q('#sn-note').textContent='Prompt copiado. Cole no ChatGPT e envie.';return true;}catch{q('#sn-generated').focus();q('#sn-generated').select();q('#sn-note').textContent='Não foi possível copiar automaticamente. Copie o texto selecionado e abra o ChatGPT.';return false;}};
-      q('#sn-only-copy').onclick=copy;
-      q('#sn-launch').onclick=async()=>{if(await copy())mxMsg({tipo:'abrir',url:'https://chatgpt.com/'});};
-      q('#sn-exit').onclick=close;
-    },true);
+    const p=Snip.modelPrompt(info,{modo:'completa'});
+    // Deep link: ChatGPT may change support for the q parameter; clipboard is a fallback.
+    const url='https://chatgpt.com/?q='+encodeURIComponent(p);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(p).catch(()=>{});
+    if (url.length > 24000) return snipPrompt(p);
+    mxMsg({tipo:'abrir',url}).then(r=>{if(!r||!r.ok)snipPrompt(p);}).catch(()=>snipPrompt(p));
   }
 
   function snipPrompt(p) {
