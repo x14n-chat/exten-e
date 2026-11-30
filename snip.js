@@ -43,5 +43,11 @@ Se meu produto não estiver descrito ou os dados estiverem incompletos, proponha
 
 Responda em português do Brasil, de forma direta e organizada, sem enrolação.`;
 }
-const api={modelPrompt,score,checkout,niche,rank,csv,prompt,pagePrompt,snapshot};if(typeof module!=='undefined')module.exports=api;else root.Snip=api;
+
+function prices(a){const t=[a.titulo,a.texto].filter(Boolean).join(' ');return [...new Set([...t.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?(?![\d,.])/gi)].map(m=>Number(m[1].replace(/\./g,''))+Number(m[2]||0)/100).filter(n=>n>0))].sort((a,b)=>a-b);}
+function creativeKey(a){const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const t=norm(a.texto);return t.length>=35?[a.pid||norm(a.pagina),norm(a.fmt),t].join('|'): 'id:'+a.id;}
+function groups(ads){const m=new Map();for(const a of ads){const k=creativeKey(a);if(!m.has(k))m.set(k,[]);m.get(k).push(a);}return [...m.values()];}
+function specialized(a,o,mode){const tasks={pagina:'Analise a página pública se acessível e crie uma estrutura original de página de vendas, com headline, seções, benefícios, objeções e CTA.',criativos:'Crie 5 conceitos originais de imagem e vídeo, com direção de arte, texto na tela e prompts.',video:'Crie 5 roteiros curtos de vídeo para Meta Ads, com gancho de 3 segundos, cenas, narração e CTA.',whatsapp:'Crie um funil de WhatsApp com mensagens, oferta, objeções, pagamento e follow-up respeitoso.',produto:'Planeje um produto digital original, módulos, entregáveis, bônus e amostras.',snipzap:'Planeje um funil para Snipzap com blocos, mensagens, botões, condições, caminhos, pagamento e remarketing com consentimento. Não invente IDs nem alegue que o funil foi publicado.'};return modelPrompt(a,o)+(tasks[mode]?'\n\n=== TAREFA PRIORITÁRIA ===\n'+tasks[mode]:'');}
+function growth(h){return Object.values(h||{}).filter(x=>Array.isArray(x.points)&&x.points.length>=2).map(x=>{const p=[...x.points].sort((a,b)=>a.day.localeCompare(b.day)),first=p[0],last=p[p.length-1];return {...x,first,last,delta:last.count-first.count,pct:first.count?Math.round((last.count-first.count)/first.count*100):null};}).sort((a,b)=>b.delta-a.delta);}
+const api={prices,creativeKey,groups,specialized,growth,modelPrompt,score,checkout,niche,rank,csv,prompt,pagePrompt,snapshot};if(typeof module!=='undefined')module.exports=api;else root.Snip=api;
 })(globalThis);
