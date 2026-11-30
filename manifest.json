@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Minera Easy",
   "version": "1.4.2",
-  "description": "Encontre ofertas escaladas na Biblioteca de Anúncios da Meta, com ranking, filtros e modelagem pelo ChatGPT.",
+  "description": "Encontre ofertas escaladas na Biblioteca de Anúncios da Meta, com filtros e lista local.",
   "icons": {
     "16": "icones/16.png",
     "32": "icones/32.png",
@@ -17,8 +17,7 @@
   },
   "permissions": [
     "storage",
-    "unlimitedStorage",
-    "alarms"
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://*.facebook.com/ads/library/*",
@@ -41,8 +40,7 @@
       ],
       "js": [
         "config.js",
-        "auth-ui.js",
-        "qr.js",
+        "comum.js",
         "painel.js"
       ],
       "run_at": "document_start"
