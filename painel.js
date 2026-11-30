@@ -515,13 +515,13 @@
     const nVid = base.filter((a) => a.fmt === 'VIDEO').length, nImg = base.length - nVid;
     const onde = T.pais === 'ALL' ? 'em todos os países' : 'no ' + nomePais(T.pais);
     const at = filtrosAtivos();
-    const topo = `<div class="mx-main-top"><h2><b>${arr.length}</b> anúncio${arr.length === 1 ? '' : 's'} ${T.ativos ? (arr.length === 1 ? 'ativo ' : 'ativos ') : ''}de <b>${anunciantes}</b> anunciante${anunciantes === 1 ? '' : 's'} ${esc(onde)}${arr.length < T.ads.length ? ` <small>(${T.ads.length} coletados)</small>` : ''}</h2><span class="esp"></span>
+    const topo = `<div class="sn-results-heading"><div><small>RADAR DE OFERTAS</small><h1>${esc(T.termo)}</h1><p>${esc(T.motivo || "Resultados da Biblioteca da Meta")}</p></div><div class="sn-summary"><div><b>${arr.length}</b><small>Resultados</small></div><div><b>${anunciantes}</b><small>Anunciantes</small></div><div><b>${arr.filter(a=>a.ativo && diasDe(a)>=30).length}</b><small>30+ dias ativos</small></div></div></div><div class="mx-main-top"><h2><b>${arr.length}</b> anúncio${arr.length === 1 ? '' : 's'} ${T.ativos ? (arr.length === 1 ? 'ativo ' : 'ativos ') : ''}de <b>${anunciantes}</b> anunciante${anunciantes === 1 ? '' : 's'} ${esc(onde)}${arr.length < T.ads.length ? ` <small>(${T.ads.length} coletados)</small>` : ''}</h2><span class="esp"></span>
       <button class="mx-tb mx-btnf" data-a="filtros-abrir">${I.ajustes} Filtros${at.length ? ` <i>${at.length}</i>` : ''}</button>
       ${E.pid ? `<button class="mx-pill voltar" data-a="voltar-inicio" title="Voltar para a tela inicial">${I.voltar} Voltar</button>` : ''}
       <button class="mx-tb ${E.visao === 'anunciantes' ? 'on' : ''}" data-a="visao" title="${E.visao === 'anunciantes' ? 'Voltar a ver os anúncios' : 'Mostra uma linha por anunciante em vez de um card por anúncio'}">${I.grupo} ${E.visao === 'anunciantes' ? 'Ver anúncios' : 'Agrupar por anunciante'}</button>
       <div class="mx-seg3" role="group" aria-label="Tipo de mídia"><button data-midia="all" class="${E.midia === 'all' ? 'on' : ''}">${I.grade} Todos <b>${base.length}</b></button><button data-midia="IMAGE" class="${E.midia === 'IMAGE' ? 'on' : ''}">${I.imagem} Imagens <b>${nImg}</b></button><button data-midia="VIDEO" class="${E.midia === 'VIDEO' ? 'on' : ''}">${I.video} Vídeos <b>${nVid}</b></button></div>
       <label class="mx-sel ord"><span class="mx-lbl">Ordenar por</span><select data-f="ordem">${[['', 'Ordem da Meta'], ['score', 'Potencial de escala'], ['dias', 'Mais dias rodando'], ['vars', 'Mais variações'], ['pagina', 'Mais anúncios na página'], ['recente', 'Mais recentes']].map(([k, n]) => `<option value="${k}" ${String(E.F.ordem || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${I.chev}</label></div>
-      <div class="sn-dest-top"><span>${esc(T.motivo || "Resultado da mineração")} · Destino do anúncio</span>${destinosHTML(T,true)}</div>
+      <div class="sn-dest-top"><span>Filtrar por destino</span>${destinosHTML(T,true)}</div>
       ${at.length ? `<div class="mx-ativos"><span>Filtros ativos:</span>${at.map(([k, tx]) => `<button class="mx-fx" data-rmf="${esc(k)}" title="Tirar este filtro">${esc(tx)} ${I.x}</button>`).join('')}<button class="mx-fx limpar" data-a="limpar">Limpar tudo</button></div>` : ''}`;
     if (!arr.length) { m.innerHTML = topo + `<div class="mx-vazio"><b>Nenhum anúncio com esses filtros</b>${at.length || E.pid || E.midia !== 'all' ? 'Veja acima o que está filtrando: tire um filtro ou limpe tudo.' : 'Nada para mostrar nesta busca.'}<br><button class="mx-btn" data-a="limpar" style="margin-top:16px">Limpar filtros e mostrar tudo</button></div>`; return; }
     if (E.visao === 'anunciantes') {
@@ -554,14 +554,14 @@
     const midia = urlOk(a.thumb) ? `<div class="mx-midia" data-a="expandir" title="Clique para ver os detalhes"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumb)}" alt="">${video ? `<button class="play" data-a="play" title="Tocar o vídeo aqui"><span>${I.play}</span></button>` : ''}</div>` : '<div class="mx-midia vazia" data-a="expandir">sem mídia</div>';
     const sub = [n ? n.np + (n.np === 1 ? ' anúncio na busca' : ' anúncios na busca') : '', host].filter(Boolean).join(' · ') || 'no ar desde ' + dataBR(a.ini);
     const [nivel,iconeNivel,nomeNivel] = snipNivel(a,d);
+    const score = Snip.score(a,n?n.np:1);
     const lblDias = (d === 1 ? 'dia' : 'dias') + (a.ativo ? ' rodando' : ' no ar');
     return `<article class="mx-ad sn-tier-${nivel}" data-id="${esc(a.id)}">
-      <div class="sn-tier-banner" title="Classificação por tempo de atividade; não comprova vendas ou lucro"><span>${iconeNivel} ${nomeNivel}</span><small>${a.ini ? d + ' dias' : 'Data indisponível'}</small></div>
-      <div class="mx-ad-bar"><span class="mx-b sn-score" title="Indicador estimado, não comprova vendas">Score ${Snip.score(a,n?n.np:1)}/100</span><span class="mx-b dias ${d >= 21 ? 'q' : ''}" title="No ar desde ${esc(dataBR(a.ini))}">${I.cal}<b>${d}</b> ${lblDias}</span>
-        <span class="mx-b" title="Quantas variações do mesmo criativo estão no ar">${vars} ${vars === 1 ? 'variação' : 'variações'}</span>
-        ${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}" title="Onde o anúncio leva">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}</div>
-      <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(a.avatar))}" alt=""><div class="nm"><b>${esc(a.pagina || 'Anunciante')}</b><small>${esc(sub)}${a.ativo ? '' : ' · encerrado'}</small></div>
-        ${T && a.pid ? `<button class="mx-lnk" data-a="doanunciante" title="Mostrar só os anúncios deste anunciante">Ver anúncios dele</button>` : ''}</div>
+      <div class="sn-tier-banner" title="Classificação por tempo de atividade; não comprova vendas ou lucro"><span><i>${iconeNivel}</i> ${nomeNivel}</span><small>${a.ativo?'● Ativo':'Encerrado'}</small></div>
+      <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(a.avatar))}" alt=""><div class="nm"><b>${esc(a.pagina || 'Anunciante')}</b><small>${esc(sub)}</small></div>
+        ${T && a.pid ? `<button class="mx-lnk" data-a="doanunciante" title="Ver anúncios deste anunciante" aria-label="Ver anúncios deste anunciante">${I.grupo}</button>` : ''}</div>
+      <div class="sn-metrics"><div class="sn-metric"><small>Tempo no ar</small><strong>${a.ini?d:'—'}<em> dias</em></strong></div><div class="sn-metric"><small>Variações</small><strong>${vars}</strong></div><div class="sn-metric sn-meter" title="Score estimado, não comprova vendas"><small>Potencial</small><strong>${score}<em>/100</em></strong><i style="--score:${score}%"></i></div></div>
+      <div class="sn-meta">${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}<span>${esc(FMT[a.fmt] || a.fmt || 'Criativo')}</span></div>
       ${a.titulo ? `<p class="mx-titulo">${esc(a.titulo)}</p>` : ''}
       <p class="mx-texto" data-a="expandir">${esc(a.texto || '(sem texto)')}</p>
       ${midia}
