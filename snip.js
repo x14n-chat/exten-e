@@ -1,0 +1,14 @@
+/* Minera Snip: indicadores locais, sem estimar vendas. */
+(function(root){
+const clamp=(v,max)=>Math.min(max,Math.max(0,Number(v)||0));
+function score(a,count=1,now=Date.now()){const days=a.ini?Math.max(0,((a.fim||now/1000)-a.ini)/86400):0;return Math.round(clamp(days/60*45,45)+clamp((a.vars||1)/10*25,25)+clamp(count/20*20,20)+(a.ativo?10:0));}
+const providers=['kiwify','hotmart','eduzz','monetizze','cakto','lowify','wiapy','braip','perfectpay','kirvano','yampi','payt','ticto','stripe','pagseguro','mercadopago'];
+function checkout(link){try{const h=new URL(link).hostname.toLowerCase();return providers.find(p=>h.split('.').includes(p))||'';}catch{return '';}}
+function niche(a){const t=(a.texto+' '+a.titulo+' '+(a.termo||'')).toLowerCase();return [['Educação',/alfabet|atividade|professor|caligraf|escola/],['Maternidade',/bebê|enxoval|gestante|maternidade/],['Finanças',/finan|invest|renda/],['Beleza',/maquiagem|cabelo|beleza/],['Saúde e bem-estar',/saúde|fitness|emagrec/],['Marketing',/marketing|tráfego|anúncios/],['CNH e concursos',/cnh|concurso|habilitação/]].find(x=>x[1].test(t))?.[0]||'Outros';}
+function rank(ads){const m=new Map();for(const a of ads)if(a.pid)m.set(a.pid,(m.get(a.pid)||0)+1);return ads.map(a=>({...a,score:score(a,m.get(a.pid)||1),nicho:niche(a),checkout:checkout(a.link)})).sort((a,b)=>b.score-a.score);}
+function csv(ads){const q=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const keys=['id','pagina','score','nicho','checkout','vars','ativo','fmt','link','texto'];return '\uFEFF'+[keys.join(';'),...rank(ads).map(a=>keys.map(k=>q(a[k])).join(';'))].join('\r\n');}
+function prompt(a){return 'Atue como estrategista de resposta direta. Analise o anúncio abaixo, identifique público, dor, mecanismo, oferta e CTA. Crie 3 anúncios originais para meu produto, sem copiar marca, imagens, frases ou depoimentos. Não invente resultados. Pergunte sobre meu produto se necessário.\n'+JSON.stringify({pagina:a.pagina,texto:a.texto,titulo:a.titulo,cta:a.cta,link:a.link,variacoes:a.vars},null,2);}
+function pagePrompt(a){return 'Analise a página pública indicada, se acessível, e informe evidências de headline, oferta, preço, bônus, CTA, checkout, objeções e melhorias. Não invente dados; se não puder abrir, solicite o conteúdo. URL: '+(a.link||'não disponível');}
+function snapshot(ads,history,scope,day){const groups={};for(const a of ads)if(a.pid&&a.ativo){if(!groups[a.pid])groups[a.pid]={nome:a.pagina,ids:new Set()};groups[a.pid].ids.add(a.id);}const out={...history};for(const [id,g] of Object.entries(groups)){const key=scope+'|'+id;const old=out[key]?.points||[];out[key]={nome:g.nome,pid:id,scope,points:[...old.filter(p=>p.day!==day),{day,count:g.ids.size}].slice(-90)};}return out;}
+const api={score,checkout,niche,rank,csv,prompt,pagePrompt,snapshot};if(typeof module!=='undefined')module.exports=api;else root.Snip=api;
+})(globalThis);
