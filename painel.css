@@ -701,3 +701,20 @@
 .mx-root .mx-ad .mx-txt:hover{color:#78e8da}
 .mx-root .sn-model-modal input,.mx-root .sn-model-modal select,.mx-root .sn-model-modal textarea{background:#14202c;color:#e9f4fa;border-color:#385064}
 @media(max-width:760px){.sn-results-heading{padding:13px}.sn-summary{width:100%}.sn-summary>div{flex:1;min-width:75px}.mx-root .mx-grid{grid-template-columns:1fr}}
+
+/* Radar Pro extensions */
+.mx-root .sn-price{color:#92e7cc;font-size:12px;max-width:48%;overflow-wrap:anywhere;text-align:right}
+.mx-root .sn-model-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:7px}
+.mx-root .sn-model-actions>.sn-model-btn{grid-column:1/-1}
+.mx-root .sn-model-actions>.mx-pri{font-size:12px}
+.sn-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.sn-compare-grid .mx-bloco{padding:12px;min-width:0;overflow-wrap:anywhere}
+.mx-root.sn-light{--fundo:#f1f5f9;--s0:#fff;--s1:#f8fafc;--s2:#e9eff5;--s3:#dce7ef;--borda:#cbd5e1;--borda2:#b0c1ce;--texto:#182b3b;--suave:#40576a;--mudo:#536b7b;--az:#087c75;--az2:#076a64;--azclaro:#0b756d}
+.mx-root.sn-light .mx-app,.mx-root.sn-light .mx-top,.mx-root.sn-light .mx-abas{background:#f1f5f9;color:#182b3b}
+.mx-root.sn-light .mx-lado,.mx-root.sn-light .mx-lado-rod,.mx-root.sn-light .mx-ad,.mx-root.sn-light .sn-dest-top,.mx-root.sn-light .sn-results-heading,.mx-root.sn-light .mx-sec{background:#fff;color:#182b3b;border-color:#cbd5e1}
+.mx-root.sn-light .sn-metric,.mx-root.sn-light .sn-summary>div,.mx-root.sn-light .sn-dest,.mx-root.sn-light .mx-step,.mx-root.sn-light .mx-sel,.mx-root.sn-light .mx-lado input,.mx-root.sn-light .sn-model-modal input,.mx-root.sn-light .sn-model-modal textarea{background:#edf3f8;color:#182b3b;border-color:#b9cad7}
+.mx-root.sn-light .sn-dest.on{background:#c7eee7;color:#075e57;border-color:#159b91}
+.mx-root.sn-light .mx-texto,.mx-root.sn-light .mx-lado h5,.mx-root.sn-light .mx-lado small,.mx-root.sn-light .sn-results-heading h1,.mx-root.sn-light .sn-results-heading p,.mx-root.sn-light .sn-summary b,.mx-root.sn-light .sn-summary small,.mx-root.sn-light .sn-metric strong,.mx-root.sn-light .sn-metric small,.mx-root.sn-light .sn-metric em,.mx-root.sn-light .mx-ad .mx-txt,.mx-root.sn-light .mx-ad .mx-adv small,.mx-root.sn-light .sn-dest-top>span,.mx-root.sn-light .wm{color:#243d50}
+.mx-root.sn-light .sn-price{color:#076a64}
+.mx-root.sn-light .sn-tier-banner{background:var(--tier-bg,#e4edf4);color:var(--tier-text,#243d50)}
+.mx-root.sn-light .sn-tier-banner small{color:inherit}
