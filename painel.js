@@ -67,12 +67,12 @@
   const LOGO_TXT = '<span class="wm">minera<b>snip</b></span>';
   const flag = (c) => `<span class="flag">${c === 'ALL' ? '🌐' : esc(c)}</span>`;
   const TILES = [['whatsapp', 'WhatsApp', 't_wa', 'wa'], ['instagram', 'Instagram', 't_ig', 'ig'], ['app', 'Apps', 't_app', 'ap'], ['site', 'Sites', 'externo', 'sl'], ['sem_link', 'Sem link', 't_sl', 'sl']];
-  const TILES2 = [['social', 'Redes sociais', 't_so', 'so'], ['marketplace', 'Marketplace', 't_mk', 'mk']];
+  const TILES2 = [['pagamento', 'Checkout', 'externo', 'sl'], ['social', 'Redes sociais', 't_so', 'so'], ['marketplace', 'Marketplace', 't_mk', 'mk']];
   const WHITE = ['geral', 'pdf', 'dominios'];
 
   /* ───────── estado ───────── */
-  const F0 = () => ({ diasMin: '', diasMax: '', anMin: '', varMin: '', fmt: '', texto: '', ordem: '', verOcultos: false,
-                      bloq: { whatsapp: false, instagram: false, app: false, site: false, sem_link: false, social: false, marketplace: false } });
+  const F0 = () => ({ diasMin: '', diasMax: '', anMin: '', varMin: '', fmt: '', texto: '', destino: '', ordem: '', verOcultos: false,
+                      bloq: { pagamento: false, whatsapp: false, instagram: false, app: false, site: false, sem_link: false, social: false, marketplace: false } });
   let fechadoNaSessao = false;
   try { fechadoNaSessao = sessionStorage.getItem('mx_fechado') === '1'; } catch (e) { /* sem storage */ }
   const E = {
@@ -84,13 +84,14 @@
     F: F0(), D: F0(), fAberto: false,
   };
   const clonar = (o) => JSON.parse(JSON.stringify(o));
-  const CHAVES_F = ['diasMin', 'diasMax', 'anMin', 'varMin', 'fmt', 'texto'];
+  const CHAVES_F = ['diasMin', 'diasMax', 'anMin', 'varMin', 'fmt', 'texto', 'destino'];
   const abaAtiva = () => E.abas.find((t) => String(t.id) === String(E.ativa)) || null;
   const categoria = (a) => {
     const h = hostDe(a.link);
+    if (/whatsapp/i.test(a.cta || '') || /^(?:send_whatsapp_message|whatsapp_message)$/i.test(a.ctaTipo || '')) return 'whatsapp';
     if (!h) return 'sem_link';
     if (Snip.checkout(a.link)) return 'pagamento';
-    if (/whatsapp|(^|\.)wa\.me$/i.test(h)) return 'whatsapp';
+    if (/(^|\.)(whatsapp\.com|wa\.me|whatsapp\.net)$/i.test(h)) return 'whatsapp';
     if (/instagram/i.test(h)) return 'instagram';
     if (/play\.google|apps\.apple|itunes\.apple/i.test(h)) return 'app';
     if (/facebook|fb\.me|tiktok|youtube|youtu\.be|twitter|(^|\.)x\.com$|linkedin|pinterest/i.test(h)) return 'social';
@@ -373,7 +374,7 @@
   }
 
   /* ───────── resultados ───────── */
-  function lista(T) {
+  function lista(T, ignorarDestino = false) {
     mapas(T); const F = E.F;
     const tx = F.texto.toLowerCase();
     const arr = T.ads.filter((a) => {
@@ -387,6 +388,7 @@
       if (F.anMin !== '' && n.np < Number(F.anMin)) return false;
       if (F.fmt && a.fmt !== F.fmt) return false;
       if (F.bloq[n.c]) return false;
+      if (!ignorarDestino && F.destino && n.c !== F.destino) return false;
       if (tx && !((a.texto + ' ' + a.pagina + ' ' + a.titulo + ' ' + a.link).toLowerCase().includes(tx))) return false;
       return true;
     });
@@ -411,6 +413,7 @@
     if (F.anMin !== '') l.push(['anMin', `página com ${F.anMin}+ anúncios`]);
     if (F.varMin !== '') l.push(['varMin', `${F.varMin}+ variações`]);
     if (F.fmt) l.push(['fmt', 'formato: ' + (FMT[F.fmt] || F.fmt).toLowerCase()]);
+    if (F.destino) l.push(['destino', 'Destino: ' + (CLASSE[F.destino] || F.destino)]);
     if (F.texto) l.push(['texto', 'texto: “' + F.texto + '”']);
     [...TILES, ...TILES2].forEach(([k, n]) => { if (F.bloq[k]) l.push(['bloq:' + k, n + ' ocultos']); });
     return l;
@@ -419,10 +422,20 @@
     const b = $('#f-aplicar'); if (!b) return; const p = difere();
     b.classList.toggle('pend', p); const m = $('#f-dica'); if (m) m.hidden = !p;
   }
+
+  const DESTINOS = ['', 'whatsapp', 'pagamento', 'site', 'instagram', 'marketplace', 'app', 'social', 'sem_link'];
+  function destinosHTML(T, rapido) {
+    const counts = new Map(); const all = lista(T, true);
+    all.forEach(a => { const k = T._n.get(a.id).c; counts.set(k,(counts.get(k)||0)+1); });
+    const selected = (rapido ? E.F.destino : E.D.destino) || '';
+    return '<div class="sn-destinos '+(rapido?'sn-rapidos':'')+'" role="group" aria-label="Destino do anúncio">'+DESTINOS.map(k=>'<button type="button" class="sn-dest '+(k||'todos')+(selected===k?' on':'')+'" '+(rapido?'data-dest-fast':'data-dest-draft')+'="'+k+'" aria-pressed="'+(selected===k)+'">'+(k?I[CAT_ICO[k]||'externo']:I.grade)+'<span>'+esc(k?CLASSE[k]:'Todos')+'</span><b>'+(k?counts.get(k)||0:all.length)+'</b></button>').join('')+'</div>';
+  }
+
   function filtrosHTML(T) {
     const D = E.D, n = filtrosAtivos().length;
     return `<aside class="mx-lado"><div class="mx-lado-c">
       <h3><span>Filtros${n ? ` <span class="mx-n">${n} ativo${n > 1 ? 's' : ''}</span>` : ''}</span><button class="mx-ib mx-lado-x" data-a="filtros-abrir" aria-label="Fechar filtros">${I.x}</button></h3>
+      <h5>Destino do anúncio</h5><small>Selecione onde o anúncio leva</small>${destinosHTML(T,false)}
       <h5>Dias rodando</h5><small>Há quantos dias o anúncio está no ar</small><div class="par"><div><small>Mínimo</small>${step('diasMin', '0')}</div><div><small>Máximo</small>${step('diasMax', '∞')}</div></div>
       <h5>Anúncios do anunciante</h5><small>Mínimo de anúncios da mesma página nesta busca</small>${step('anMin', '1')}
       <h5>Variações do criativo</h5><small>Mínimo de variações do mesmo anúncio</small>${step('varMin', '1')}
@@ -491,13 +504,14 @@
       <button class="mx-tb ${E.visao === 'anunciantes' ? 'on' : ''}" data-a="visao" title="${E.visao === 'anunciantes' ? 'Voltar a ver os anúncios' : 'Mostra uma linha por anunciante em vez de um card por anúncio'}">${I.grupo} ${E.visao === 'anunciantes' ? 'Ver anúncios' : 'Agrupar por anunciante'}</button>
       <div class="mx-seg3" role="group" aria-label="Tipo de mídia"><button data-midia="all" class="${E.midia === 'all' ? 'on' : ''}">${I.grade} Todos <b>${base.length}</b></button><button data-midia="IMAGE" class="${E.midia === 'IMAGE' ? 'on' : ''}">${I.imagem} Imagens <b>${nImg}</b></button><button data-midia="VIDEO" class="${E.midia === 'VIDEO' ? 'on' : ''}">${I.video} Vídeos <b>${nVid}</b></button></div>
       <label class="mx-sel ord"><span class="mx-lbl">Ordenar por</span><select data-f="ordem">${[['', 'Ordem da Meta'], ['score', 'Potencial de escala'], ['dias', 'Mais dias rodando'], ['vars', 'Mais variações'], ['pagina', 'Mais anúncios na página'], ['recente', 'Mais recentes']].map(([k, n]) => `<option value="${k}" ${String(E.F.ordem || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${I.chev}</label></div>
+      <div class="sn-dest-top"><span>Destino do anúncio</span>${destinosHTML(T,true)}</div>
       ${at.length ? `<div class="mx-ativos"><span>Filtros ativos:</span>${at.map(([k, tx]) => `<button class="mx-fx" data-rmf="${esc(k)}" title="Tirar este filtro">${esc(tx)} ${I.x}</button>`).join('')}<button class="mx-fx limpar" data-a="limpar">Limpar tudo</button></div>` : ''}`;
     if (!arr.length) { m.innerHTML = topo + `<div class="mx-vazio"><b>Nenhum anúncio com esses filtros</b>${at.length || E.pid || E.midia !== 'all' ? 'Veja acima o que está filtrando: tire um filtro ou limpe tudo.' : 'Nada para mostrar nesta busca.'}<br><button class="mx-btn" data-a="limpar" style="margin-top:16px">Limpar filtros e mostrar tudo</button></div>`; return; }
     if (E.visao === 'anunciantes') {
       const g = new Map();
       arr.forEach((a) => { const n = T._n.get(a.id); const x = g.get(a.pid) || { pid: a.pid, nome: a.pagina, avatar: a.avatar, qtd: 0, dias: 0 }; x.qtd++; x.dias = Math.max(x.dias, n.d); g.set(a.pid, x); });
       const l = [...g.values()].sort((x, y) => y.qtd - x.qtd || y.dias - x.dias).slice(0, 120);
-      m.innerHTML = topo + `<div class="mx-grid">${l.map((x) => `<article class="mx-ad" style="cursor:pointer" data-pid="${esc(x.pid)}"><div class="mx-ad-bar"><span class="mx-b" title="Indicador estimado, não comprova vendas">Score ${Snip.score(a,n?n.np:1)}/100</span><span class="mx-b dias ${x.dias >= 21 ? 'q' : ''}">${I.cal}<b>${x.dias}</b> dias rodando</span><span class="mx-b"><b>${x.qtd}</b> anúncio${x.qtd > 1 ? 's' : ''}</span></div>
+      m.innerHTML = topo + `<div class="mx-grid">${l.map((x) => `<article class="mx-ad" style="cursor:pointer" data-pid="${esc(x.pid)}"><div class="mx-ad-bar"><span class="mx-b dias ${x.dias >= 21 ? 'q' : ''}">${I.cal}<b>${x.dias}</b> dias rodando</span><span class="mx-b"><b>${x.qtd}</b> anúncio${x.qtd > 1 ? 's' : ''}</span></div>
         <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(x.avatar))}" alt=""><div class="nm"><b>${esc(x.nome || 'Anunciante')}</b><small>${x.qtd} anúncio(s) nesta busca</small></div></div>
         <div class="mx-pe um"><button class="mx-pri" data-pidbtn="${esc(x.pid)}">${I.detalhes} Ver os anúncios dele</button></div></article>`).join('')}</div>`;
       return;
@@ -515,9 +529,9 @@
     const sub = [n ? n.np + (n.np === 1 ? ' anúncio na busca' : ' anúncios na busca') : '', host].filter(Boolean).join(' · ') || 'no ar desde ' + dataBR(a.ini);
     const lblDias = (d === 1 ? 'dia' : 'dias') + (a.ativo ? ' rodando' : ' no ar');
     return `<article class="mx-ad" data-id="${esc(a.id)}">
-      <div class="mx-ad-bar"><span class="mx-b dias ${d >= 21 ? 'q' : ''}" title="No ar desde ${esc(dataBR(a.ini))}">${I.cal}<b>${d}</b> ${lblDias}</span>
+      <div class="mx-ad-bar"><span class="mx-b sn-score" title="Indicador estimado, não comprova vendas">Score ${Snip.score(a,n?n.np:1)}/100</span><span class="mx-b dias ${d >= 21 ? 'q' : ''}" title="No ar desde ${esc(dataBR(a.ini))}">${I.cal}<b>${d}</b> ${lblDias}</span>
         <span class="mx-b" title="Quantas variações do mesmo criativo estão no ar">${vars} ${vars === 1 ? 'variação' : 'variações'}</span>
-        ${CLASSE[cat] ? `<span class="mx-b" title="Onde o anúncio leva">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}</div>
+        ${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}" title="Onde o anúncio leva">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}</div>
       <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(a.avatar))}" alt=""><div class="nm"><b>${esc(a.pagina || 'Anunciante')}</b><small>${esc(sub)}${a.ativo ? '' : ' · encerrado'}</small></div>
         ${T && a.pid ? `<button class="mx-lnk" data-a="doanunciante" title="Mostrar só os anúncios deste anunciante">Ver anúncios dele</button>` : ''}</div>
       ${a.titulo ? `<p class="mx-titulo">${esc(a.titulo)}</p>` : ''}
@@ -628,6 +642,8 @@
     if (fc) { const i = fc.dataset.fechar; E.abas = E.abas.filter((x) => String(x.id) !== String(i)); if (String(E.ativa) === String(i)) { E.ativa = E.abas.length ? E.abas[E.abas.length - 1].id : null; E.tela = E.ativa ? 'busca' : 'home'; } salvarAbas(); render(); return; }
     if (t.closest('[data-novo]')) { E.tela = 'home'; render(); const q = $('#q0'); q && q.focus(); return; }
     const tela = t.closest('[data-tela]'); if (tela) { E.tela = tela.dataset.tela; fecharPops(); render(); return; }
+    const fast = t.closest('[data-dest-fast]'); if(fast){ E.F.destino=E.D.destino=fast.dataset.destFast; E.mostrar=48; sset({mx_filtros:E.F}); redesenharLado(); return desenharMain(); }
+    const draft = t.closest('[data-dest-draft]'); if(draft){ E.D.destino=draft.dataset.destDraft; redesenharLado(); return; }
     const tl = t.closest('[data-bloq]'); if (tl) { const k = tl.dataset.bloq; E.D.bloq[k] = !E.D.bloq[k]; tl.outerHTML = tile([...TILES, ...TILES2].find((x) => x[0] === k)); marcarPend(); return; }
     const md = t.closest('[data-midia]'); if (md) { E.midia = md.dataset.midia; E.mostrar = 48; return desenharMain(); }
     const pf = t.closest('[data-pid-f]'); if (pf) { E.pid = E.pid === pf.dataset.pidF ? '' : pf.dataset.pidF; E.visao = 'anuncios'; desenharCorpo(); return; }
