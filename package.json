@@ -1,9 +1,9 @@
 {
-  "name": "minera-easy",
-  "version": "1.4.2",
+  "name": "minera-snip",
+  "version": "2.0.0",
   "private": true,
   "description": "Testes da captura/normalização do hook (sem dependências).",
   "scripts": {
-    "test": "node --test testes/hook.test.js"
+    "test": "node --test testes/*.test.js"
   }
 }
