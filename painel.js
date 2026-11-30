@@ -63,7 +63,7 @@
     t_gm: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>'),
   };
   let logoN = 0;
-  const logo = () => { const n = ++logoN; return `<svg class="mx-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="mxg${n}" x1="6" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A3E635"/><stop offset=".55" stop-color="#84CC16"/><stop offset="1" stop-color="#4D7C0F"/></linearGradient><linearGradient id="mxb${n}" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#mxg${n})"/><rect width="48" height="48" rx="13" fill="url(#mxb${n})"/><path d="M12 35V15.5L24 28.5 35.5 12" fill="none" stroke="#0B1204" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.5 11.5H36V19" fill="none" stroke="#0B1204" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+  const logo = () => `<svg class="mx-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#f5faf8"/><g stroke="#0b4145" stroke-width="3.2" stroke-linecap="round" fill="none"><circle cx="24" cy="24" r="16"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/></g><path d="M29 12L13 26h10l-5 12 17-17H25z" fill="#ff6900"/></svg>`;
   const LOGO_TXT = '<span class="wm">minera<b>snip</b></span>';
   const flag = (c) => `<span class="flag">${c === 'ALL' ? '🌐' : esc(c)}</span>`;
   const TILES = [['whatsapp', 'WhatsApp', 't_wa', 'wa'], ['instagram', 'Instagram', 't_ig', 'ig'], ['app', 'Apps', 't_app', 'ap'], ['site', 'Sites', 'externo', 'sl'], ['sem_link', 'Sem link', 't_sl', 'sl']];
@@ -80,7 +80,7 @@
     abas: [], ativa: null, live: new Map(), coletando: false, parar: false,
     salvos: {}, ocultos: new Set(), bloqueados: {}, produto: '', minhas: [],
     cats: null, idioma: 'pt', tipoKw: 'todos', catAberta: {}, visao: 'anuncios', midia: 'all', mostrar: 48, pid: '', maisBloq: false, anunAberto: false,
-    form: { pais: 'BR', status: 'active', midia: 'all', alvo: '100' },
+    form: { pais: 'BR', status: 'active', midia: 'all', alvo: '1000' },
     F: F0(), D: F0(), fAberto: false,
   };
   const clonar = (o) => JSON.parse(JSON.stringify(o));
@@ -258,7 +258,7 @@
     const f = E.form;
     return `<label>Anúncios<select data-form="status"><option value="active" ${f.status === 'active' ? 'selected' : ''}>Só ativos</option><option value="all" ${f.status === 'all' ? 'selected' : ''}>Ativos e inativos</option></select></label>
       <label>Mídia<select data-form="midia"><option value="all">Todas</option><option value="video" ${f.midia === 'video' ? 'selected' : ''}>Vídeo</option><option value="image" ${f.midia === 'image' ? 'selected' : ''}>Imagem</option></select></label>
-      <label>Quantos anúncios coletar<select data-form="alvo">${[50, 100, 200, 400].map((n) => `<option ${String(f.alvo) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+      <label>Quantos anúncios coletar<select data-form="alvo">${[50, 100, 200, 400, 1000, 2000, 5000, 0].map((n) => `<option value="${n}" ${String(f.alvo) === String(n) ? 'selected' : ''}>${n || 'Até acabar os resultados'}</option>`).join('')}</select></label>`;
   }
   function posicionar(el, ancora, largura, alinhar) {
     const r = ancora.getBoundingClientRect(), w = Math.min(largura, innerWidth - 24);
@@ -287,7 +287,7 @@
     if (!termo && !extra.pagina_id) { campo && campo.focus(); return toast('Digite uma palavra-chave ou escolha uma pronta.'); }
     const botoes = sh.querySelectorAll('#go, #go0'); botoes.forEach((b) => { b.disabled = true; b.textContent = 'Abrindo…'; });
     const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const alvo = Number(E.form.alvo) || 100;
+    const alvo = [0,50,100,200,400,1000,2000,5000].includes(Number(E.form.alvo)) ? Number(E.form.alvo) : 1000;
     const T = { id, termo: termo || extra.nome || 'Anunciante', pais: extra.pagina_id ? 'ALL' : E.form.pais, ativos: E.form.status === 'active' && !extra.pagina_id, pagina_id: extra.pagina_id || '', ts: Date.now(), estado: 'coletando', alvo, ads: [] };
     E.abas.push(T); E.abas = E.abas.slice(-8); E.ativa = T.id;
     CHAVES_F.forEach((k) => { E.F[k] = ''; }); E.D = clonar(E.F); E.pid = ''; E.midia = 'all'; sset({ mx_filtros: E.F });
@@ -325,24 +325,27 @@
 
   function progresso(T) {
     const p = sh.querySelector('#prog'); if (!p || !T) return;
-    p.querySelector('i').style.width = Math.min(100, Math.round((E.live.size / T.alvo) * 100)) + '%';
-    sh.querySelector('#prog-txt').textContent = E.live.size + ' de ' + T.alvo + ' anúncios coletados';
+    p.querySelector('i').style.width = (T.alvo ? Math.min(100, Math.round(E.live.size / T.alvo * 100)) : 100) + '%';
+    sh.querySelector('#prog-txt').textContent = E.live.size + (T.alvo ? ' de ' + T.alvo : '') + ' anúncios coletados';
   }
   async function coletar(T) {
     E.coletando = true; E.parar = false; E.tela = 'busca'; E.ativa = T.id; render();
-    let ult = -1, parado = 0; const t0 = Date.now();
+    let ult = E.live.size, ultimaNovidade = Date.now(); const t0 = Date.now();
     await sleep(3000);
-    while (!E.parar && E.live.size < T.alvo && parado < 7 && Date.now() - t0 < 8 * 60 * 1000) {
+    while (!E.parar && (!T.alvo || E.live.size < T.alvo) && Date.now() - ultimaNovidade < 90000 && Date.now() - t0 < 30 * 60 * 1000) {
       const el = document.scrollingElement || document.documentElement;
+      window.scrollTo({ top: Math.max(0, el.scrollHeight - innerHeight - 400), behavior: 'auto' });
+      await sleep(350);
       window.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
       window.dispatchEvent(new Event('scroll'));
       await sleep(1500 + Math.random() * 1300);
-      if (E.live.size === ult) parado++; else { parado = 0; ult = E.live.size; }
+      if (E.live.size > ult) { ult = E.live.size; ultimaNovidade = Date.now(); }
       progresso(T);
     }
     E.coletando = false;
     window.scrollTo({ top: 0 });
-    T.ads = [...E.live.values()].slice(0, T.alvo);
+    T.motivo = E.parar ? 'Parado por você' : T.alvo && E.live.size >= T.alvo ? 'Meta de coleta atingida' : Date.now()-t0 >= 30*60*1000 ? 'Limite de sessão de 30 minutos' : 'Sem novos anúncios por 90 segundos';
+    T.ads = [...E.live.values()];
     T._m = null;
     T.estado = T.ads.length ? 'ok' : 'vazio';
     await salvarAbas();
@@ -504,7 +507,7 @@
       <button class="mx-tb ${E.visao === 'anunciantes' ? 'on' : ''}" data-a="visao" title="${E.visao === 'anunciantes' ? 'Voltar a ver os anúncios' : 'Mostra uma linha por anunciante em vez de um card por anúncio'}">${I.grupo} ${E.visao === 'anunciantes' ? 'Ver anúncios' : 'Agrupar por anunciante'}</button>
       <div class="mx-seg3" role="group" aria-label="Tipo de mídia"><button data-midia="all" class="${E.midia === 'all' ? 'on' : ''}">${I.grade} Todos <b>${base.length}</b></button><button data-midia="IMAGE" class="${E.midia === 'IMAGE' ? 'on' : ''}">${I.imagem} Imagens <b>${nImg}</b></button><button data-midia="VIDEO" class="${E.midia === 'VIDEO' ? 'on' : ''}">${I.video} Vídeos <b>${nVid}</b></button></div>
       <label class="mx-sel ord"><span class="mx-lbl">Ordenar por</span><select data-f="ordem">${[['', 'Ordem da Meta'], ['score', 'Potencial de escala'], ['dias', 'Mais dias rodando'], ['vars', 'Mais variações'], ['pagina', 'Mais anúncios na página'], ['recente', 'Mais recentes']].map(([k, n]) => `<option value="${k}" ${String(E.F.ordem || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${I.chev}</label></div>
-      <div class="sn-dest-top"><span>Destino do anúncio</span>${destinosHTML(T,true)}</div>
+      <div class="sn-dest-top"><span>${esc(T.motivo || "Resultado da mineração")} · Destino do anúncio</span>${destinosHTML(T,true)}</div>
       ${at.length ? `<div class="mx-ativos"><span>Filtros ativos:</span>${at.map(([k, tx]) => `<button class="mx-fx" data-rmf="${esc(k)}" title="Tirar este filtro">${esc(tx)} ${I.x}</button>`).join('')}<button class="mx-fx limpar" data-a="limpar">Limpar tudo</button></div>` : ''}`;
     if (!arr.length) { m.innerHTML = topo + `<div class="mx-vazio"><b>Nenhum anúncio com esses filtros</b>${at.length || E.pid || E.midia !== 'all' ? 'Veja acima o que está filtrando: tire um filtro ou limpe tudo.' : 'Nada para mostrar nesta busca.'}<br><button class="mx-btn" data-a="limpar" style="margin-top:16px">Limpar filtros e mostrar tudo</button></div>`; return; }
     if (E.visao === 'anunciantes') {
