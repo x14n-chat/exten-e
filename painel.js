@@ -1,4 +1,4 @@
-/* MINERA EASY — aplicativo em tela cheia que assume a Biblioteca de Anúncios da Meta. */
+/* MINERA SNIP — aplicativo em tela cheia que assume a Biblioteca de Anúncios da Meta. */
 (() => {
   if (window.__mxPainel) return;
   window.__mxPainel = true;
@@ -64,7 +64,7 @@
   };
   let logoN = 0;
   const logo = () => { const n = ++logoN; return `<svg class="mx-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="mxg${n}" x1="6" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A3E635"/><stop offset=".55" stop-color="#84CC16"/><stop offset="1" stop-color="#4D7C0F"/></linearGradient><linearGradient id="mxb${n}" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#mxg${n})"/><rect width="48" height="48" rx="13" fill="url(#mxb${n})"/><path d="M12 35V15.5L24 28.5 35.5 12" fill="none" stroke="#0B1204" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.5 11.5H36V19" fill="none" stroke="#0B1204" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
-  const LOGO_TXT = '<span class="wm">minera<b>easy</b></span>';
+  const LOGO_TXT = '<span class="wm">minera<b>snip</b></span>';
   const flag = (c) => `<span class="flag">${c === 'ALL' ? '🌐' : esc(c)}</span>`;
   const TILES = [['whatsapp', 'WhatsApp', 't_wa', 'wa'], ['instagram', 'Instagram', 't_ig', 'ig'], ['app', 'Apps', 't_app', 'ap'], ['site', 'Sites', 'externo', 'sl'], ['sem_link', 'Sem link', 't_sl', 'sl']];
   const TILES2 = [['social', 'Redes sociais', 't_so', 'so'], ['marketplace', 'Marketplace', 't_mk', 'mk']];
@@ -89,6 +89,7 @@
   const categoria = (a) => {
     const h = hostDe(a.link);
     if (!h) return 'sem_link';
+    if (Snip.checkout(a.link)) return 'pagamento';
     if (/whatsapp|(^|\.)wa\.me$/i.test(h)) return 'whatsapp';
     if (/instagram/i.test(h)) return 'instagram';
     if (/play\.google|apps\.apple|itunes\.apple/i.test(h)) return 'app';
@@ -101,7 +102,7 @@
     T._m = new Map(T.ads.map((a) => [a.id, a]));
     const cont = new Map();
     T.ads.forEach((a) => cont.set(a.pid, (cont.get(a.pid) || 0) + 1));
-    T._n = new Map(T.ads.map((a) => [a.id, { d: diasDe(a), v: a.vars || 1, np: cont.get(a.pid) || 0, c: categoria(a), h: hostDe(a.link), s: 0, n: '', g: false }]));
+    T._n = new Map(T.ads.map((a) => [a.id, { d: diasDe(a), v: a.vars || 1, np: cont.get(a.pid) || 0, c: categoria(a), h: hostDe(a.link), s: Snip.score(a, cont.get(a.pid) || 1), n: Snip.niche(a), g: false }]));
     return T;
   };
   const salvarAbas = () => sset({ mx_abas: JSON.parse(JSON.stringify(E.abas, (k, v) => (k[0] === '_' ? undefined : v))) });
@@ -135,7 +136,7 @@
     .then((f) => document.fonts.add(f)).catch(() => { /* usa a fonte do sistema */ });
   sh.innerHTML = `<link rel="stylesheet" href="${chrome.runtime.getURL('painel.css')}">
     <div class="mx-root" style="visibility:hidden">
-      <button class="mx-launcher" id="lanc">${logo()}<span>Abrir Minera Easy</span></button>
+      <button class="mx-launcher" id="lanc">${logo()}<span>Abrir Minera Snip</span></button>
       <div class="mx-app" id="gav" data-vista="home">
         <div class="mx-novaver" id="novaver" hidden></div>
         <header class="mx-top" id="top">
@@ -192,15 +193,44 @@
         ${t.pagina_id ? `<span class="ico">${I.pessoa}</span>` : flag(t.pais || 'BR')}<span class="t">${esc(t.termo)}</span>${t.estado === 'coletando' ? '<span class="mx-pulso"></span>' : ''}<i>${t.estado === 'coletando' ? (E.live.size || '…') : t.ads.length}</i><span class="x" data-fechar="${esc(String(t.id))}">${I.x}</span></button>`).join('') +
       `<button class="mx-aba novo ${E.tela === 'home' ? 'on' : ''}" data-novo="1" title="Nova busca">${I.mais}</button>
        <span class="esp"></span>
-       <button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
+       <button class="mx-chipbtn" data-tela="snip">Inteligência Snip</button><button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
   }
 
   function desenharCorpo() {
     const c = $('#corpo');
     if (E.tela === 'salvos') return telaSalvos(c);
+    if (E.tela === 'snip') return telaSnip(c);
     const T = abaAtiva();
     if (E.tela === 'busca' && T) return telaBusca(c, T);
     E.tela = 'home'; $('#gav').dataset.vista = 'home'; telaHome(c);
+  }
+
+
+  function snipPrompt(p) {
+    modal('<div style="padding:20px"><h4>Assistente de IA — prompt</h4><p>Copie e execute no ChatGPT. Nenhuma análise foi executada automaticamente.</p><textarea style="width:100%;min-height:220px" readonly></textarea><div class="mx-linha"><button class="mx-btn sec" id="sn-copy">Copiar prompt</button><button class="mx-btn sec" id="sn-ai">Abrir ChatGPT</button><button class="mx-btn sec" id="sn-close">Fechar</button></div></div>',(f,close)=>{
+      f.querySelector('textarea').value=p;
+      f.querySelector('#sn-copy').onclick=async()=>{try{await navigator.clipboard.writeText(p);toast('Prompt copiado');}catch{toast('Selecione e copie o texto manualmente');}};
+      f.querySelector('#sn-ai').onclick=()=>mxMsg({tipo:'abrir',url:'https://chatgpt.com/'});
+      f.querySelector('#sn-close').onclick=close;
+    },true);
+  }
+  async function telaSnip(c) {
+    const unique=new Map();
+    E.abas.forEach(t=>t.ads.forEach(a=>unique.set(a.id,{...a,termo:t.termo})));
+    Object.values(E.salvos).forEach(a=>{if(!unique.has(a.id))unique.set(a.id,a);});
+    const ads=Snip.rank([...unique.values()]);
+    const h=await sget('snip_history')||{}, w=await sget('snip_watch')||{};
+    if(E.tela!=='snip')return;
+    const niches=[...new Set(ads.map(a=>a.nicho))].sort();
+    c.innerHTML='<div class="mx-centro largo"><div class="mx-bloco"><h4>Inteligência Snip</h4><p class="mx-sub">Indicadores dos anúncios observados neste navegador; não são vendas nem investimento.</p><div class="mx-fatos"><div><b>'+ads.length+'</b><small>Anúncios</small></div><div><b>'+ads.filter(a=>a.score>=70).length+'</b><small>Score 70+</small></div><div><b>'+new Set(ads.map(a=>a.pid).filter(Boolean)).size+'</b><small>Anunciantes</small></div><div><b>'+Object.keys(w).length+'</b><small>Monitorados</small></div></div><div class="mx-linha"><select id="sn-niche"><option value="">Todos os nichos</option>'+niches.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button class="mx-btn sec" id="sn-csv">Exportar CSV</button></div></div><div class="mx-bloco"><h4>Ranking de ofertas</h4><div id="sn-list"></div></div><div class="mx-bloco"><h4>Concorrentes monitorados</h4><p class="mx-sub">Atualizado apenas quando você realiza novas pesquisas; não há coleta em segundo plano.</p><div id="sn-watch"></div></div><div class="mx-bloco"><h4>Histórico observado</h4><p class="mx-sub">Compare apenas pesquisas com o mesmo escopo. Ausência de resultados não significa zero anúncios.</p><div id="sn-hist"></div></div></div>';
+    const get=()=>ads.filter(a=>!c.querySelector('#sn-niche').value||a.nicho===c.querySelector('#sn-niche').value);
+    const draw=()=>{const el=c.querySelector('#sn-list');el.innerHTML=get().slice(0,200).map(a=>'<div style="padding:10px;border-bottom:1px solid #333"><b>'+a.score+'/100 · '+esc(a.pagina||'Anunciante')+'</b> — '+esc(a.nicho)+(a.checkout?' · '+esc(a.checkout):'')+'<p>'+esc((a.titulo||a.texto||'').slice(0,160))+'</p><button class="mx-btn sec" data-sn-id="'+esc(a.id)+'">Detalhes</button></div>').join('')||'Realize uma pesquisa primeiro.';el.querySelectorAll('[data-sn-id]').forEach(b=>b.onclick=()=>{const a=ads.find(x=>String(x.id)===b.dataset.snId);if(a)detalhes(a,null);});};
+    c.querySelector('#sn-niche').onchange=draw;draw();
+    c.querySelector('#sn-csv').onclick=()=>{const u=URL.createObjectURL(new Blob([Snip.csv(get())],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='minera-snip.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+    const watched=c.querySelector('#sn-watch');watched.innerHTML=Object.values(w).map(a=>'<div style="padding:8px">'+esc(a.nome)+' <button class="mx-btn sec" data-sn-watch="'+esc(a.pid)+'">Pesquisar novamente</button> <button class="mx-btn sec" data-sn-remove="'+esc(a.pid)+'">Remover</button></div>').join('')||'Adicione anunciantes nos detalhes de um anúncio.';
+    watched.querySelectorAll('[data-sn-watch]').forEach(b=>b.onclick=()=>mxMsg({tipo:'abrir',url:'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&view_all_page_id='+encodeURIComponent(b.dataset.snWatch)}));
+    watched.querySelectorAll('[data-sn-remove]').forEach(b=>b.onclick=async()=>{delete w[b.dataset.snRemove];await sset({snip_watch:w});telaSnip(c);});
+    c.querySelector('#sn-hist').innerHTML=Object.values(h).slice(-100).reverse().map(x=>'<div style="padding:8px"><b>'+esc(x.nome)+'</b><small> · '+esc(x.scope)+'</small><p>'+x.points.map(p=>esc(p.day)+': '+Number(p.count)).join(' → ')+'</p></div>').join('')||'O histórico será preenchido nas próximas pesquisas.';
   }
 
   /* ───────── palavras prontas ───────── */
@@ -314,7 +344,9 @@
     T.ads = [...E.live.values()].slice(0, T.alvo);
     T._m = null;
     T.estado = T.ads.length ? 'ok' : 'vazio';
-    await salvarAbas(); render();
+    await salvarAbas();
+    try { const h = await sget('snip_history') || {}; await sset({snip_history: Snip.snapshot(T.ads,h,JSON.stringify([T.pais,T.termo,T.pagina_id||'',T.alvo,T.ativos]),new Date().toISOString().slice(0,10))}); } catch(e) { console.warn('Histórico Snip',e); }
+    render();
   }
 
   /* ───────── tela inicial ───────── */
@@ -358,7 +390,7 @@
       if (tx && !((a.texto + ' ' + a.pagina + ' ' + a.titulo + ' ' + a.link).toLowerCase().includes(tx))) return false;
       return true;
     });
-    const k = { dias: (a) => -T._n.get(a.id).d, vars: (a) => -T._n.get(a.id).v, pagina: (a) => -T._n.get(a.id).np, recente: (a) => -a.ini }[F.ordem];
+    const k = { score: (a) => -T._n.get(a.id).s, dias: (a) => -T._n.get(a.id).d, vars: (a) => -T._n.get(a.id).v, pagina: (a) => -T._n.get(a.id).np, recente: (a) => -a.ini }[F.ordem];
     if (k) arr.sort((x, y) => k(x) - k(y));
     return arr;
   }
@@ -458,14 +490,14 @@
       ${E.pid ? `<button class="mx-pill voltar" data-a="voltar-inicio" title="Voltar para a tela inicial">${I.voltar} Voltar</button>` : ''}
       <button class="mx-tb ${E.visao === 'anunciantes' ? 'on' : ''}" data-a="visao" title="${E.visao === 'anunciantes' ? 'Voltar a ver os anúncios' : 'Mostra uma linha por anunciante em vez de um card por anúncio'}">${I.grupo} ${E.visao === 'anunciantes' ? 'Ver anúncios' : 'Agrupar por anunciante'}</button>
       <div class="mx-seg3" role="group" aria-label="Tipo de mídia"><button data-midia="all" class="${E.midia === 'all' ? 'on' : ''}">${I.grade} Todos <b>${base.length}</b></button><button data-midia="IMAGE" class="${E.midia === 'IMAGE' ? 'on' : ''}">${I.imagem} Imagens <b>${nImg}</b></button><button data-midia="VIDEO" class="${E.midia === 'VIDEO' ? 'on' : ''}">${I.video} Vídeos <b>${nVid}</b></button></div>
-      <label class="mx-sel ord"><span class="mx-lbl">Ordenar por</span><select data-f="ordem">${[['', 'Ordem da Meta'], ['dias', 'Mais dias rodando'], ['vars', 'Mais variações'], ['pagina', 'Mais anúncios na página'], ['recente', 'Mais recentes']].map(([k, n]) => `<option value="${k}" ${String(E.F.ordem || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${I.chev}</label></div>
+      <label class="mx-sel ord"><span class="mx-lbl">Ordenar por</span><select data-f="ordem">${[['', 'Ordem da Meta'], ['score', 'Potencial de escala'], ['dias', 'Mais dias rodando'], ['vars', 'Mais variações'], ['pagina', 'Mais anúncios na página'], ['recente', 'Mais recentes']].map(([k, n]) => `<option value="${k}" ${String(E.F.ordem || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${I.chev}</label></div>
       ${at.length ? `<div class="mx-ativos"><span>Filtros ativos:</span>${at.map(([k, tx]) => `<button class="mx-fx" data-rmf="${esc(k)}" title="Tirar este filtro">${esc(tx)} ${I.x}</button>`).join('')}<button class="mx-fx limpar" data-a="limpar">Limpar tudo</button></div>` : ''}`;
     if (!arr.length) { m.innerHTML = topo + `<div class="mx-vazio"><b>Nenhum anúncio com esses filtros</b>${at.length || E.pid || E.midia !== 'all' ? 'Veja acima o que está filtrando: tire um filtro ou limpe tudo.' : 'Nada para mostrar nesta busca.'}<br><button class="mx-btn" data-a="limpar" style="margin-top:16px">Limpar filtros e mostrar tudo</button></div>`; return; }
     if (E.visao === 'anunciantes') {
       const g = new Map();
       arr.forEach((a) => { const n = T._n.get(a.id); const x = g.get(a.pid) || { pid: a.pid, nome: a.pagina, avatar: a.avatar, qtd: 0, dias: 0 }; x.qtd++; x.dias = Math.max(x.dias, n.d); g.set(a.pid, x); });
       const l = [...g.values()].sort((x, y) => y.qtd - x.qtd || y.dias - x.dias).slice(0, 120);
-      m.innerHTML = topo + `<div class="mx-grid">${l.map((x) => `<article class="mx-ad" style="cursor:pointer" data-pid="${esc(x.pid)}"><div class="mx-ad-bar"><span class="mx-b dias ${x.dias >= 21 ? 'q' : ''}">${I.cal}<b>${x.dias}</b> dias rodando</span><span class="mx-b"><b>${x.qtd}</b> anúncio${x.qtd > 1 ? 's' : ''}</span></div>
+      m.innerHTML = topo + `<div class="mx-grid">${l.map((x) => `<article class="mx-ad" style="cursor:pointer" data-pid="${esc(x.pid)}"><div class="mx-ad-bar"><span class="mx-b" title="Indicador estimado, não comprova vendas">Score ${Snip.score(a,n?n.np:1)}/100</span><span class="mx-b dias ${x.dias >= 21 ? 'q' : ''}">${I.cal}<b>${x.dias}</b> dias rodando</span><span class="mx-b"><b>${x.qtd}</b> anúncio${x.qtd > 1 ? 's' : ''}</span></div>
         <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(x.avatar))}" alt=""><div class="nm"><b>${esc(x.nome || 'Anunciante')}</b><small>${x.qtd} anúncio(s) nesta busca</small></div></div>
         <div class="mx-pe um"><button class="mx-pri" data-pidbtn="${esc(x.pid)}">${I.detalhes} Ver os anúncios dele</button></div></article>`).join('')}</div>`;
       return;
@@ -514,8 +546,11 @@
         <div class="mx-fatos"><div class="dias ${d >= 21 ? 'q' : ''}"><b>${d}</b><small>${a.ativo ? 'dias rodando' : 'dias no ar'}</small></div><div><b>${a.vars || 1}</b><small>variações</small></div>${n ? `<div><b>${n.np}</b><small>anúncios da página</small></div>` : ''}</div>
         ${a.titulo ? `<p class="mx-titulo" style="padding:0 0 6px">${esc(a.titulo)}</p>` : ''}<p class="mx-texto aberto" style="padding:0 0 12px;cursor:text">${esc(a.texto || '(sem texto)')}</p>
         <div class="mx-chips" style="margin-bottom:14px">${a.cta ? `<span class="mx-i">${esc(a.cta)}</span>` : ''}${host ? `<span class="mx-i">${esc(host)}</span>` : ''}${n && CLASSE[n.c] ? `<span class="mx-i">${esc(CLASSE[n.c])}</span>` : ''}${a.fmt ? `<span class="mx-i">${esc(FMT[a.fmt] || a.fmt)}</span>` : ''}</div>
-        <div class="mx-linha"><button class="mx-btn sec" data-d="copiar">${I.copiar} Copiar texto</button><button class="mx-btn sec" data-d="ver">${I.busca} Na Biblioteca</button></div></div></div>`,
+        <div class="mx-linha"><button class="mx-btn sec" data-d="modelar">Modelar com IA</button><button class="mx-btn sec" data-d="analisar">Analisar página</button><button class="mx-btn sec" data-d="seguir">Monitorar</button></div><div class="mx-linha"><button class="mx-btn sec" data-d="copiar">${I.copiar} Copiar texto</button><button class="mx-btn sec" data-d="ver">${I.busca} Na Biblioteca</button></div></div></div>`,
       (f) => {
+        f.querySelector('[data-d=modelar]').onclick = () => snipPrompt(Snip.prompt(a));
+        f.querySelector('[data-d=analisar]').onclick = () => snipPrompt(Snip.pagePrompt(a));
+        f.querySelector('[data-d=seguir]').onclick = async () => { if(!a.pid) return toast('Anunciante sem ID'); const w=await sget('snip_watch')||{}; w[a.pid]={nome:a.pagina,pid:a.pid}; await sset({snip_watch:w}); toast('Adicionado ao monitoramento local'); };
         f.querySelector('[data-d=copiar]').onclick = async () => { try { await navigator.clipboard.writeText(a.texto || ''); toast('Texto copiado'); } catch (er) { toast('Não consegui copiar'); } };
         f.querySelector('[data-d=ver]').onclick = () => mxMsg({ tipo: 'abrir', url: location.origin + '/ads/library/?id=' + a.id });
       }, true);
@@ -617,7 +652,7 @@
       case 'voltar-inicio': fecharPops(); E.pid = ''; E.midia = 'all'; E.mostrar = 48; E.tela = 'home'; return render();
       case 'mais': E.mostrar += 48; return desenharMain();
       case 'exportar': { const dados = { _mx: { app: 'minera-easy', versao: 1, conta: 'local', exportado_em: new Date().toISOString() }, anuncios: Object.values(E.salvos) };
-        const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: 'application/json' })); l.download = 'minera-easy-backup-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); return; }
+        const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: 'application/json' })); l.download = 'minera-snip-backup-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); return; }
       case 'importar': return sh.querySelector('#arq').click();
     }
     if (!ad) return;
@@ -664,14 +699,14 @@
     b.innerHTML = `<div class="mx-bloq-c" role="alertdialog" aria-modal="true" aria-labelledby="bloq-t">
       <div class="mx-bloq-ic">${ICO.baixar}</div>
       <h2 id="bloq-t">Atualize para continuar</h2>
-      <p class="mx-bloq-sub">Saiu uma versão nova do Minera Easy e a sua ficou para trás. Leva cerca de 1 minuto.</p>
+      <p class="mx-bloq-sub">Saiu uma versão nova do Minera Snip e a sua ficou para trás. Leva cerca de 1 minuto.</p>
       <div class="mx-bloq-v"><span>Sua versão <b>${esc(A.atual)}</b></span>${ICO.seta}<span class="nova">Nova versão <b>${esc(A.nova)}</b></span></div>
       ${A.novidades.length ? `<ul class="mx-bloq-nov">${A.novidades.map((n) => `<li>${ICO.ok}<span>${esc(n)}</span></li>`).join('')}</ul>` : ''}
       <button class="mx-of-cta" data-bq="baixar">${ICO.baixar}<span>Baixar versão ${esc(A.nova)}</span></button>
       <ol class="mx-bloq-passos">
         <li>Descompacte o arquivo que você baixou.</li>
-        <li>Copie tudo para a mesma pasta onde o Minera Easy já está, substituindo os arquivos antigos.</li>
-        <li>Abra a tela de extensões do Chrome e clique no botão de recarregar do Minera Easy. <button class="mx-link" data-bq="ext">Abrir extensões</button></li>
+        <li>Copie tudo para a mesma pasta onde o Minera Snip já está, substituindo os arquivos antigos.</li>
+        <li>Abra a tela de extensões do Chrome e clique no botão de recarregar do Minera Snip. <button class="mx-link" data-bq="ext">Abrir extensões</button></li>
         <li>Volte aqui e clique em Já atualizei.</li>
       </ol>
       <div class="mx-bloq-rod"><button class="mx-btn" data-bq="recarregar">Já atualizei</button><button class="mx-btn sec" data-bq="fechar">Voltar para a Biblioteca</button></div>
@@ -691,7 +726,7 @@
   async function avisoVersaoNova(r) {
     const el = $('#novaver'); if (!el || (await sget('mx_novaver_x')) === r.atual) return;
     el.hidden = false;
-    el.innerHTML = `<span>Nova versão <b>${esc(r.atual)}</b> do Minera Easy disponível.</span><button class="mx-cta" data-nv="baixar">Baixar</button><button class="mx-ib" data-nv="x" title="Dispensar" aria-label="Dispensar aviso">${I.x}</button>`;
+    el.innerHTML = `<span>Nova versão <b>${esc(r.atual)}</b> do Minera Snip disponível.</span><button class="mx-cta" data-nv="baixar">Baixar</button><button class="mx-ib" data-nv="x" title="Dispensar" aria-label="Dispensar aviso">${I.x}</button>`;
     el.onclick = (e) => {
       const x = e.target.closest('[data-nv]'); if (!x) return;
       if (x.dataset.nv === 'baixar') { const u = httpOk(r.url) ? r.url : r.pagina; if (httpOk(u)) mxMsg({ tipo: 'abrir', url: u }); }
