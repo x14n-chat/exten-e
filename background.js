@@ -40,6 +40,13 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     switch (msg && msg.tipo) {
       case 'api': responder(await api(msg.rota, msg.corpo)); break;
       case 'abrir': chrome.tabs.create({ url: msg.url }); responder({ ok: true }); break;
+      case 'sn-download': {
+        const clean=(x)=>String(x||'sem-nome').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'sem-nome';
+        let u;try{u=new URL(msg.url);}catch{responder({ok:false});break;}
+        if(u.protocol!=='https:'||!/(^|\\.)fbcdn\\.net$/i.test(u.hostname)){responder({ok:false});break;}
+        const ext=msg.video?'mp4':(/\\.png(?:$|\\?)/i.test(u.pathname)?'png':'jpg');
+        try{await chrome.downloads.download({url:u.href,filename:'Minera-Snip/'+clean(msg.colecao)+'/'+clean(msg.pagina)+'/'+clean(msg.id)+'.'+ext,conflictAction:'uniquify',saveAs:false});responder({ok:true});}catch(e){responder({ok:false});}break;
+      }
       case 'imagem': responder({ dataUrl: await imagemParaDataUrl(msg.url) }); break;
       default: responder(null);
     }
