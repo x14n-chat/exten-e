@@ -1,0 +1,39 @@
+{
+  "data": {
+    "ad_library_main": {
+      "search_results_connection": {
+        "edges": [
+          {
+            "node": {
+              "ad_archive_id": "123456789012345",
+              "page_id": "987654321",
+              "page_name": "Oferta Top",
+              "start_date": 1735689600,
+              "end_date": 1738368000,
+              "is_active": true,
+              "collation_count": 12,
+              "publisher_platform": ["facebook", "instagram"],
+              "snapshot": {
+                "page_name": "Oferta Top",
+                "page_profile_picture_url": "https://scontent.fbcdn.net/avatar.jpg",
+                "display_format": "VIDEO",
+                "body": { "text": "Compre agora com 50% de desconto em toda a loja." },
+                "title": "Promoção de verão",
+                "link_url": "https://exemplo.com/oferta",
+                "cta_text": "Comprar agora",
+                "videos": [
+                  {
+                    "video_preview_image_url": "https://scontent.fbcdn.net/thumb.jpg",
+                    "video_hd_url": "https://scontent.fbcdn.net/video.mp4"
+                  }
+                ],
+                "images": [],
+                "cards": []
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
