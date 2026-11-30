@@ -64,6 +64,7 @@
       titulo: s.title || c0.title || '',
       link: s.link_url || c0.link_url || '',
       cta: s.cta_text || c0.cta_text || '',
+      ctaTipo: s.cta_type || c0.cta_type || '',
       thumb: (vids[0] && vids[0].video_preview_image_url) || (imgs[0] && (imgs[0].resized_image_url || imgs[0].original_image_url)) ||
              c0.resized_image_url || c0.original_image_url || '',
       video: (vids[0] && (vids[0].video_hd_url || vids[0].video_sd_url)) || '',
