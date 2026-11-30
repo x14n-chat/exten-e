@@ -207,6 +207,20 @@
   }
 
 
+
+  function snipModelar(a,T) {
+    const n=T&&mapas(T)._n.get(a.id);
+    const info={...a,dias:a.ini?diasDe(a):null,destino:categoria(a),score:Snip.score(a,n?n.np:1),biblioteca:location.origin+'/ads/library/?id='+encodeURIComponent(a.id)};
+    modal('<div class="sn-model-modal"><h3>Modelar com ChatGPT</h3><p>Use a estratégia do anúncio como inspiração para criar uma oferta original.</p><label>Seu produto (opcional)<input id="sn-product" placeholder="Ex.: 500 atividades de caligrafia"></label><label>Seu preço (opcional)<input id="sn-price" placeholder="Ex.: R$ 9,90"></label><label>O que deseja criar?<select id="sn-mode"><option value="completa">Oferta completa</option><option value="copy">Textos para Meta Ads</option><option value="pagina">Página de vendas</option><option value="criativos">Ideias de criativos</option><option value="whatsapp">Funil de WhatsApp</option></select></label><label>Prompt gerado<textarea id="sn-generated" readonly rows="8"></textarea></label><p class="mx-sub" id="sn-note">O botão copia o prompt e abre o ChatGPT. Cole e envie na nova conversa.</p><div class="mx-linha"><button class="sn-model-btn" id="sn-launch">Copiar e abrir ChatGPT</button><button class="mx-btn sec" id="sn-only-copy">Copiar</button><button class="mx-btn sec" id="sn-exit">Fechar</button></div></div>',(f,close)=>{
+      const q=id=>f.querySelector(id), refresh=()=>{q('#sn-generated').value=Snip.modelPrompt(info,{produto:q('#sn-product').value,preco:q('#sn-price').value,modo:q('#sn-mode').value});};
+      ['#sn-product','#sn-price','#sn-mode'].forEach(id=>q(id).addEventListener('input',refresh));refresh();
+      const copy=async()=>{try{await navigator.clipboard.writeText(q('#sn-generated').value);q('#sn-note').textContent='Prompt copiado. Cole no ChatGPT e envie.';return true;}catch{q('#sn-generated').focus();q('#sn-generated').select();q('#sn-note').textContent='Não foi possível copiar automaticamente. Copie o texto selecionado e abra o ChatGPT.';return false;}};
+      q('#sn-only-copy').onclick=copy;
+      q('#sn-launch').onclick=async()=>{if(await copy())mxMsg({tipo:'abrir',url:'https://chatgpt.com/'});};
+      q('#sn-exit').onclick=close;
+    },true);
+  }
+
   function snipPrompt(p) {
     modal('<div style="padding:20px"><h4>Assistente de IA — prompt</h4><p>Copie e execute no ChatGPT. Nenhuma análise foi executada automaticamente.</p><textarea style="width:100%;min-height:220px" readonly></textarea><div class="mx-linha"><button class="mx-btn sec" id="sn-copy">Copiar prompt</button><button class="mx-btn sec" id="sn-ai">Abrir ChatGPT</button><button class="mx-btn sec" id="sn-close">Fechar</button></div></div>',(f,close)=>{
       f.querySelector('textarea').value=p;
@@ -551,7 +565,7 @@
       ${a.titulo ? `<p class="mx-titulo">${esc(a.titulo)}</p>` : ''}
       <p class="mx-texto" data-a="expandir">${esc(a.texto || '(sem texto)')}</p>
       ${midia}
-      <div class="mx-pe"><button class="mx-pri" data-a="expandir">${I.detalhes} Ver detalhes</button></div>
+      <div class="mx-pe sn-model-actions"><button class="mx-pri" data-a="expandir">${I.detalhes} Ver detalhes</button><button class="sn-model-btn" data-a="modelar">${I.magia} Modelar com ChatGPT</button></div>
       <div class="mx-sec"><button class="mx-txt ${salvo ? 'on' : ''}" data-a="salvar">${salvo ? I.marcaC : I.marca} ${salvo ? 'Salvo' : 'Salvar'}</button><button class="mx-txt" data-a="baixar" title="Abre a imagem ou o vídeo para você baixar">${I.baixar} Baixar</button><button class="mx-txt" data-a="link" title="Abre a página de vendas do anúncio" ${urlOk(a.link) ? '' : 'disabled'}>${I.externo} Abrir link</button><button class="mx-txt" data-a="menu-card">${I.pontos} Mais</button></div>
       <div class="mx-menu-card" role="menu">
         <button data-a="ocultar">${I.olhoOff} ${E.ocultos.has(a.id) ? 'Mostrar este anúncio de novo' : 'Ocultar este anúncio'}</button>
@@ -576,7 +590,7 @@
         <div class="mx-chips" style="margin-bottom:14px">${a.cta ? `<span class="mx-i">${esc(a.cta)}</span>` : ''}${host ? `<span class="mx-i">${esc(host)}</span>` : ''}${n && CLASSE[n.c] ? `<span class="mx-i">${esc(CLASSE[n.c])}</span>` : ''}${a.fmt ? `<span class="mx-i">${esc(FMT[a.fmt] || a.fmt)}</span>` : ''}</div>
         <div class="mx-linha"><button class="mx-btn sec" data-d="modelar">Modelar com IA</button><button class="mx-btn sec" data-d="analisar">Analisar página</button><button class="mx-btn sec" data-d="seguir">Monitorar</button></div><div class="mx-linha"><button class="mx-btn sec" data-d="copiar">${I.copiar} Copiar texto</button><button class="mx-btn sec" data-d="ver">${I.busca} Na Biblioteca</button></div></div></div>`,
       (f) => {
-        f.querySelector('[data-d=modelar]').onclick = () => snipPrompt(Snip.prompt(a));
+        f.querySelector('[data-d=modelar]').onclick = () => snipModelar(a,T);
         f.querySelector('[data-d=analisar]').onclick = () => snipPrompt(Snip.pagePrompt(a));
         f.querySelector('[data-d=seguir]').onclick = async () => { if(!a.pid) return toast('Anunciante sem ID'); const w=await sget('snip_watch')||{}; w[a.pid]={nome:a.pagina,pid:a.pid}; await sset({snip_watch:w}); toast('Adicionado ao monitoramento local'); };
         f.querySelector('[data-d=copiar]').onclick = async () => { try { await navigator.clipboard.writeText(a.texto || ''); toast('Texto copiado'); } catch (er) { toast('Não consegui copiar'); } };
@@ -688,6 +702,7 @@
     if (!ad) return;
     switch (a) {
       case 'expandir': return detalhes(ad, T);
+      case 'modelar': return snipModelar(ad,T);
       case 'ver': return mxMsg({ tipo: 'abrir', url: location.origin + '/ads/library/?id=' + ad.id });
       case 'link': return urlOk(ad.link) && mxMsg({ tipo: 'abrir', url: ad.link });
       case 'baixar': return mxMsg({ tipo: 'abrir', url: urlOk(ad.video) || urlOk(ad.thumb) || (location.origin + '/ads/library/?id=' + ad.id) });
