@@ -71,20 +71,20 @@
   const WHITE = ['geral', 'pdf', 'dominios'];
 
   /* ───────── estado ───────── */
-  const F0 = () => ({ diasMin: '', diasMax: '', anMin: '', varMin: '', fmt: '', texto: '', destino: '', ordem: '', verOcultos: false,
+  const F0 = () => ({ diasMin: '', diasMax: '', anMin: '', varMin: '', fmt: '', texto: '', destino: '', precoMax: '', nivel: '', agrupar: '', ordem: '', verOcultos: false,
                       bloq: { pagamento: false, whatsapp: false, instagram: false, app: false, site: false, sem_link: false, social: false, marketplace: false } });
   let fechadoNaSessao = false;
   try { fechadoNaSessao = sessionStorage.getItem('mx_fechado') === '1'; } catch (e) { /* sem storage */ }
   const E = {
     tela: 'home', aberto: !fechadoNaSessao, pop: '',
     abas: [], ativa: null, live: new Map(), coletando: false, parar: false,
-    salvos: {}, ocultos: new Set(), bloqueados: {}, produto: '', modelConfig: {produto:'',publico:'',preco:''}, minhas: [],
+    salvos: {}, ocultos: new Set(), bloqueados: {}, produto: '', modelConfig: {produto:'',publico:'',preco:''}, projetos:{}, comparados:new Map(), tema:'dark', minhas: [],
     cats: null, idioma: 'pt', tipoKw: 'todos', catAberta: {}, visao: 'anuncios', midia: 'all', mostrar: 48, pid: '', maisBloq: false, anunAberto: false,
     form: { pais: 'BR', status: 'active', midia: 'all', alvo: '1000' },
     F: F0(), D: F0(), fAberto: false,
   };
   const clonar = (o) => JSON.parse(JSON.stringify(o));
-  const CHAVES_F = ['diasMin', 'diasMax', 'anMin', 'varMin', 'fmt', 'texto', 'destino'];
+  const CHAVES_F = ['diasMin', 'diasMax', 'anMin', 'varMin', 'fmt', 'texto', 'destino', 'precoMax', 'nivel', 'agrupar'];
   const abaAtiva = () => E.abas.find((t) => String(t.id) === String(E.ativa)) || null;
   const categoria = (a) => {
     const h = hostDe(a.link);
@@ -194,13 +194,14 @@
         ${t.pagina_id ? `<span class="ico">${I.pessoa}</span>` : flag(t.pais || 'BR')}<span class="t">${esc(t.termo)}</span>${t.estado === 'coletando' ? '<span class="mx-pulso"></span>' : ''}<i>${t.estado === 'coletando' ? (E.live.size || '…') : t.ads.length}</i><span class="x" data-fechar="${esc(String(t.id))}">${I.x}</span></button>`).join('') +
       `<button class="mx-aba novo ${E.tela === 'home' ? 'on' : ''}" data-novo="1" title="Nova busca">${I.mais}</button>
        <span class="esp"></span>
-       <button class="mx-chipbtn" data-a="model-config" title="Configurar produto para modelagem">${I.ajustes} Meu produto</button><button class="mx-chipbtn" data-tela="snip">Inteligência Snip</button><button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
+       <button class="mx-chipbtn" data-a="sn-multi">Busca múltipla</button><button class="mx-chipbtn" data-a="sn-compare">Comparar (${E.comparados.size})</button><button class="mx-chipbtn" data-tela="projetos">Projetos</button><button class="mx-chipbtn" data-a="sn-theme">Tema</button><button class="mx-chipbtn" data-a="model-config" title="Configurar produto para modelagem">${I.ajustes} Meu produto</button><button class="mx-chipbtn" data-tela="snip">Inteligência Snip</button><button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
   }
 
   function desenharCorpo() {
     const c = $('#corpo');
     if (E.tela === 'salvos') return telaSalvos(c);
     if (E.tela === 'snip') return telaSnip(c);
+    if (E.tela === 'projetos') return telaProjetos(c);
     const T = abaAtiva();
     if (E.tela === 'busca' && T) return telaBusca(c, T);
     E.tela = 'home'; $('#gav').dataset.vista = 'home'; telaHome(c);
@@ -208,6 +209,27 @@
 
 
 
+
+
+  function snipAiMenu(a,T) {
+    const modes=[['pagina','Página de vendas'],['criativos','Criativos'],['video','Roteiros de vídeo'],['whatsapp','Funil WhatsApp'],['produto','Produto digital'],['snipzap','Funil Snipzap']];
+    modal('<div class="sn-model-modal"><h3>Estúdio de IA</h3><p>Escolha uma tarefa para abrir o ChatGPT com os dados do anúncio.</p>'+modes.map(([k,v])=>'<button class="mx-btn sec" data-sn-mode="'+k+'">'+esc(v)+'</button>').join('')+'</div>',(f,close)=>{f.querySelectorAll('[data-sn-mode]').forEach(b=>b.onclick=()=>{close();snipModelar(a,T,b.dataset.snMode);});});
+  }
+  function snipCompare(){
+    const ads=[...E.comparados.values()];
+    modal('<div class="sn-model-modal"><h3>Comparar ofertas</h3><p>Até 6 anúncios selecionados. Score e preços citados são indicadores.</p><div class="sn-compare-grid">'+ads.map(a=>'<div class="mx-bloco"><b>'+esc(a.pagina)+'</b><p>'+esc(a.titulo||'')+'</p><p>'+diasDe(a)+' dias · '+Number(a.vars||1)+' variações</p><p>'+esc(Snip.prices(a).join(' / ')||'Sem preço citado')+'</p><p>'+esc((a.texto||'').slice(0,350))+'</p><button class="mx-btn sec" data-sn-del="'+esc(a.id)+'">Remover</button></div>').join('')+'</div><button class="sn-model-btn" id="sn-compare-ai" '+(!ads.length?'disabled':'')+'>Comparar com ChatGPT</button></div>',(f,close)=>{f.querySelectorAll('[data-sn-del]').forEach(b=>b.onclick=()=>{E.comparados.delete(b.dataset.snDel);desenharAbas();close();snipCompare();});f.querySelector('#sn-compare-ai').onclick=()=>abrirIA('Compare estas referências de anúncios, sem inferir faturamento. Identifique ângulos, diferenças e uma oferta original. Dados: '+JSON.stringify(ads.map(a=>({pagina:a.pagina,titulo:a.titulo,texto:a.texto,link:a.link,dias:diasDe(a),variacoes:a.vars}))));},true);
+  }
+  function snipProject(a){
+    modal('<div class="sn-model-modal"><h3>Guardar em coleção</h3><label>Nome da coleção<input id="sn-project-name" maxlength="80" placeholder="Ex.: Low ticket educação"></label><button class="sn-model-btn" id="sn-project-save">Guardar anúncio</button></div>',(f,close)=>{f.querySelector('#sn-project-save').onclick=async()=>{const name=f.querySelector('input').value.trim();if(!name)return;const key='p:'+name;const arr=E.projetos[key]||[];if(!arr.some(x=>x.id===a.id))arr.push(a);E.projetos[key]=arr;await sset({snip_projects:E.projetos});close();toast('Guardado na coleção');};});
+  }
+  function telaProjetos(c){
+    c.innerHTML='<div class="mx-centro largo"><h3>Meus projetos e criativos</h3>'+Object.entries(E.projetos).map(([k,ads],i)=>'<div class="mx-bloco"><h4>'+esc(k.slice(2))+' · '+ads.length+'</h4><button class="mx-btn sec" data-sn-project-index="'+i+'">Modelar coleção com IA</button><div class="mx-grid">'+ads.map(a=>cartao(a,null)).join('')+'</div></div>').join('')+'</div>';
+    c.querySelectorAll('[data-sn-project-index]').forEach(b=>b.onclick=()=>{const ads=Object.values(E.projetos)[Number(b.dataset.snProjectIndex)];abrirIA('Modele uma oferta original usando estas referências, sem copiar e sem inventar vendas: '+JSON.stringify(ads.slice(0,10).map(a=>({texto:a.texto,titulo:a.titulo,link:a.link}))));});
+  }
+  function snipMulti(){
+    if(E.coletando)return toast('Finalize a coleta atual primeiro');
+    modal('<div class="sn-model-modal"><h3>Mineração de várias palavras</h3><p>Uma palavra por linha, até 8. A extensão pesquisa em sequência nesta aba.</p><textarea id="sn-multi-terms" rows="6" placeholder="atividades infantis&#10;caligrafia&#10;planner digital"></textarea><button class="sn-model-btn" id="sn-multi-go">Iniciar sequência</button></div>',(f,close)=>{f.querySelector('#sn-multi-go').onclick=async()=>{const terms=[...new Set(f.querySelector('textarea').value.split(/\n/).map(x=>x.trim()).filter(Boolean))].slice(0,8);if(!terms.length)return;sessionStorage.setItem('snip_queue',JSON.stringify(terms.slice(1)));close();iniciarBusca({termo:terms[0],fila:true});};});
+  }
 
   function snipConfig() {
     modal('<div class="sn-model-modal"><h3>Meu produto</h3><p>Configuração opcional, salva neste navegador. Ao modelar, os campos preenchidos são enviados ao ChatGPT junto ao anúncio.</p><label>Produto<input id="sn-c-product" maxlength="500" placeholder="Ex.: Kit de atividades"></label><label>Público<input id="sn-c-public" maxlength="500" placeholder="Ex.: Professoras"></label><label>Preço<input id="sn-c-price" maxlength="100" placeholder="Ex.: R$ 9,90"></label><div class="mx-linha"><button class="sn-model-btn" id="sn-c-save">Salvar configuração</button><button class="mx-btn sec" id="sn-c-clear">Limpar</button><button class="mx-btn sec" id="sn-c-close">Fechar</button></div></div>',(f,close)=>{
@@ -220,10 +242,13 @@
     },true);
   }
 
-  function snipModelar(a,T) {
+  function snipModelar(a,T,mode) {
     const n=T&&mapas(T)._n.get(a.id);
     const info={...a,dias:a.ini?diasDe(a):null,destino:categoria(a),score:Snip.score(a,n?n.np:1),biblioteca:location.origin+'/ads/library/?id='+encodeURIComponent(a.id)};
-    const p=Snip.modelPrompt(info,E.modelConfig);
+    const p=Snip.specialized(info,E.modelConfig,mode);
+    abrirIA(p);
+  }
+  function abrirIA(p) {
     // Deep link: ChatGPT may change support for the q parameter; clipboard is a fallback.
     const url='https://chatgpt.com/?q='+encodeURIComponent(p);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(p).catch(()=>{});
@@ -255,6 +280,7 @@
     const watched=c.querySelector('#sn-watch');watched.innerHTML=Object.values(w).map(a=>'<div style="padding:8px">'+esc(a.nome)+' <button class="mx-btn sec" data-sn-watch="'+esc(a.pid)+'">Pesquisar novamente</button> <button class="mx-btn sec" data-sn-remove="'+esc(a.pid)+'">Remover</button></div>').join('')||'Adicione anunciantes nos detalhes de um anúncio.';
     watched.querySelectorAll('[data-sn-watch]').forEach(b=>b.onclick=()=>mxMsg({tipo:'abrir',url:'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&view_all_page_id='+encodeURIComponent(b.dataset.snWatch)}));
     watched.querySelectorAll('[data-sn-remove]').forEach(b=>b.onclick=async()=>{delete w[b.dataset.snRemove];await sset({snip_watch:w});telaSnip(c);});
+    c.querySelector('#sn-hist').insertAdjacentHTML('beforebegin','<div class="mx-bloco"><h4>Crescimento observado</h4>'+Snip.growth(h).slice(0,20).map(x=>'<p>'+esc(x.nome)+' · '+esc(x.scope)+' · '+x.first.count+' → '+x.last.count+' ('+(x.pct===null?'sem base':x.pct+'%')+')</p>').join('')+'</div>');
     c.querySelector('#sn-hist').innerHTML=Object.values(h).slice(-100).reverse().map(x=>'<div style="padding:8px"><b>'+esc(x.nome)+'</b><small> · '+esc(x.scope)+'</small><p>'+x.points.map(p=>esc(p.day)+': '+Number(p.count)).join(' → ')+'</p></div>').join('')||'O histórico será preenchido nas próximas pesquisas.';
   }
 
@@ -305,6 +331,7 @@
   /* ───────── busca ───────── */
   async function iniciarBusca(extra) {
     extra = extra || {};
+    if (!extra.fila) sessionStorage.removeItem('snip_queue');
     if (E.coletando) { E.parar = true; return; }
     const campo = E.tela === 'busca' ? $('#q') : $('#q0');
     const termo = (extra.termo !== undefined ? extra.termo : (campo ? campo.value : '')).trim();
@@ -375,6 +402,7 @@
     await salvarAbas();
     try { const h = await sget('snip_history') || {}; await sset({snip_history: Snip.snapshot(T.ads,h,JSON.stringify([T.pais,T.termo,T.pagina_id||'',T.alvo,T.ativos]),new Date().toISOString().slice(0,10))}); } catch(e) { console.warn('Histórico Snip',e); }
     render();
+    const fila=JSON.parse(sessionStorage.getItem('snip_queue')||'[]'); if(E.parar){sessionStorage.removeItem('snip_queue');} else if(fila.length){const termo=fila.shift();sessionStorage.setItem('snip_queue',JSON.stringify(fila));await sleep(800);iniciarBusca({termo,fila:true});}
   }
 
   /* ───────── tela inicial ───────── */
@@ -416,12 +444,14 @@
       if (F.fmt && a.fmt !== F.fmt) return false;
       if (F.bloq[n.c]) return false;
       if (!ignorarDestino && F.destino && n.c !== F.destino) return false;
+      if (F.precoMax && !Snip.prices(a).some(p=>p<=Number(F.precoMax))) return false;
+      if (F.nivel && snipNivel(a,n.d)[0]!==F.nivel) return false;
       if (tx && !((a.texto + ' ' + a.pagina + ' ' + a.titulo + ' ' + a.link).toLowerCase().includes(tx))) return false;
       return true;
     });
     const k = { score: (a) => -T._n.get(a.id).s, dias: (a) => -T._n.get(a.id).d, vars: (a) => -T._n.get(a.id).v, pagina: (a) => -T._n.get(a.id).np, recente: (a) => -a.ini }[F.ordem];
     if (k) arr.sort((x, y) => k(x) - k(y));
-    return arr;
+    return F.agrupar && !ignorarDestino ? Snip.groups(arr).map(g=>g[0]) : arr;
   }
 
   const step = (k, ph) => `<div class="mx-step"><button data-step="${k}" data-d="-1" aria-label="Diminuir">−</button><input type="number" min="0" data-r="${k}" placeholder="${ph}" value="${esc(E.D[k])}"><button data-step="${k}" data-d="1" aria-label="Aumentar">+</button></div>`;
@@ -440,6 +470,9 @@
     if (F.anMin !== '') l.push(['anMin', `página com ${F.anMin}+ anúncios`]);
     if (F.varMin !== '') l.push(['varMin', `${F.varMin}+ variações`]);
     if (F.fmt) l.push(['fmt', 'formato: ' + (FMT[F.fmt] || F.fmt).toLowerCase()]);
+    if (F.precoMax) l.push(['precoMax','Preço citado até R$ '+F.precoMax]);
+    if (F.nivel) l.push(['nivel','Nível: '+F.nivel]);
+    if (F.agrupar) l.push(['agrupar','Agrupar textos iguais']);
     if (F.destino) l.push(['destino', 'Destino: ' + (CLASSE[F.destino] || F.destino)]);
     if (F.texto) l.push(['texto', 'texto: “' + F.texto + '”']);
     [...TILES, ...TILES2].forEach(([k, n]) => { if (F.bloq[k]) l.push(['bloq:' + k, n + ' ocultos']); });
@@ -462,7 +495,7 @@
     const D = E.D, n = filtrosAtivos().length;
     return `<aside class="mx-lado"><div class="mx-lado-c">
       <h3><span>Filtros${n ? ` <span class="mx-n">${n} ativo${n > 1 ? 's' : ''}</span>` : ''}</span><button class="mx-ib mx-lado-x" data-a="filtros-abrir" aria-label="Fechar filtros">${I.x}</button></h3>
-      <h5>Destino do anúncio</h5><small>Selecione onde o anúncio leva</small>${destinosHTML(T,false)}
+      <h5>Radar Low Ticket</h5><small>Valores em reais citados no anúncio, não preço confirmado.</small><label class="mx-sel"><select data-r="precoMax">${[["","Qualquer preço"],["5","Até R$ 5"],["9.9","Até R$ 9,90"],["14.9","Até R$ 14,90"],["19.9","Até R$ 19,90"],["29.9","Até R$ 29,90"],["49.9","Até R$ 49,90"],["100","Até R$ 100"]].map(([k,v])=>`<option value="${k}" ${D.precoMax===k?"selected":""}>${v}</option>`).join("")}</select></label><h5>Nível de atividade</h5><label class="mx-sel"><select data-r="nivel">${[["","Todos"],["teste","Teste"],["validacao","Validação"],["ouro","Ouro"],["fogo","Fogo"],["diamante","Diamante"]].map(([k,v])=>`<option value="${k}" ${D.nivel===k?"selected":""}>${v}</option>`).join("")}</select></label><label class="mx-sel"><select data-r="agrupar"><option value="">Todos os criativos</option><option value="1" ${D.agrupar?"selected":""}>Agrupar textos iguais</option></select></label><h5>Destino do anúncio</h5><small>Selecione onde o anúncio leva</small>${destinosHTML(T,false)}
       <h5>Dias rodando</h5><small>Há quantos dias o anúncio está no ar</small><div class="par"><div><small>Mínimo</small>${step('diasMin', '0')}</div><div><small>Máximo</small>${step('diasMax', '∞')}</div></div>
       <h5>Anúncios do anunciante</h5><small>Mínimo de anúncios da mesma página nesta busca</small>${step('anMin', '1')}
       <h5>Variações do criativo</h5><small>Mínimo de variações do mesmo anúncio</small>${step('varMin', '1')}
@@ -571,11 +604,11 @@
       <div class="mx-adv"><img referrerpolicy="no-referrer" src="${esc(urlOk(a.avatar))}" alt=""><div class="nm"><b>${esc(a.pagina || 'Anunciante')}</b><small>${esc(sub)}</small></div>
         ${T && a.pid ? `<button class="mx-lnk" data-a="doanunciante" title="Ver anúncios deste anunciante" aria-label="Ver anúncios deste anunciante">${I.grupo}</button>` : ''}</div>
       <div class="sn-metrics"><div class="sn-metric"><small>Tempo no ar</small><strong>${a.ini?d:'—'}<em> dias</em></strong></div><div class="sn-metric"><small>Variações</small><strong>${vars}</strong></div><div class="sn-metric sn-meter" title="Score estimado, não comprova vendas"><small>Potencial</small><strong>${score}<em>/100</em></strong><i style="--score:${score}%"></i></div></div>
-      <div class="sn-meta">${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}<span>${esc(FMT[a.fmt] || a.fmt || 'Criativo')}</span></div>
+      <div class="sn-meta">${CLASSE[cat] ? `<span class="mx-b sn-dest-tag ${cat}">${I[CAT_ICO[cat] || 'externo']} ${esc(CLASSE[cat])}</span>` : ''}<span>${esc(FMT[a.fmt] || a.fmt || 'Criativo')}</span>${Snip.prices(a).length?`<b class="sn-price" title="Valor mencionado no texto, não confirmado">${esc(Snip.prices(a).map(p=>p.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})).join(" · "))}</b>`:""}</div>
       ${a.titulo ? `<p class="mx-titulo">${esc(a.titulo)}</p>` : ''}
       <p class="mx-texto" data-a="expandir">${esc(a.texto || '(sem texto)')}</p>
       ${midia}
-      <div class="mx-pe sn-model-actions"><button class="mx-pri" data-a="expandir">${I.detalhes} Ver detalhes</button><button class="sn-model-btn" data-a="modelar">${I.magia} Modelar com ChatGPT</button></div>
+      <div class="mx-pe sn-model-actions"><button class="mx-pri" data-a="expandir">${I.detalhes} Ver detalhes</button><button class="sn-model-btn" data-a="modelar">${I.magia} Modelar com ChatGPT</button><button class="mx-pri" data-a="sn-ai-menu">${I.magia} Ferramentas IA</button><button class="mx-pri" data-a="sn-add-compare">${I.grade} Comparar</button><button class="mx-pri" data-a="sn-project">${I.marca} Coleção</button></div>
       <div class="mx-sec"><button class="mx-txt ${salvo ? 'on' : ''}" data-a="salvar">${salvo ? I.marcaC : I.marca} ${salvo ? 'Salvo' : 'Salvar'}</button><button class="mx-txt" data-a="baixar" title="Abre a imagem ou o vídeo para você baixar">${I.baixar} Baixar</button><button class="mx-txt" data-a="link" title="Abre a página de vendas do anúncio" ${urlOk(a.link) ? '' : 'disabled'}>${I.externo} Abrir link</button><button class="mx-txt" data-a="menu-card">${I.pontos} Mais</button></div>
       <div class="mx-menu-card" role="menu">
         <button data-a="ocultar">${I.olhoOff} ${E.ocultos.has(a.id) ? 'Mostrar este anúncio de novo' : 'Ocultar este anúncio'}</button>
@@ -588,7 +621,7 @@
 
   function anuncioPorId(id) {
     const T = abaAtiva(); if (T && mapas(T)._m.has(id)) return [T._m.get(id), T];
-    return [E.salvos[id] || null, null];
+    return [E.salvos[id] || Object.values(E.projetos).flat().find(a=>String(a.id)===String(id)) || null, null];
   }
   function detalhes(a, T) {
     const n = T && mapas(T)._n.get(a.id), d = n ? n.d : diasDe(a), host = n ? n.h : hostDe(a.link);
@@ -692,6 +725,9 @@
     const a = ac.dataset.a;
     const card = t.closest('.mx-ad'); const [ad, T] = card && card.dataset.id ? anuncioPorId(card.dataset.id) : [null, null];
     switch (a) {
+      case 'sn-multi': return snipMulti();
+      case 'sn-compare': return snipCompare();
+      case 'sn-theme': E.tema=E.tema==='light'?'dark':'light'; raiz.classList.toggle('sn-light',E.tema==='light'); sset({snip_theme:E.tema}); return;
       case 'model-config': return snipConfig();
       case 'parar': E.parar = true; return;
       case 'novakw': return novaPalavra();
@@ -714,6 +750,9 @@
     switch (a) {
       case 'expandir': return detalhes(ad, T);
       case 'modelar': return snipModelar(ad,T);
+      case 'sn-ai-menu': return snipAiMenu(ad,T);
+      case 'sn-add-compare': if(E.comparados.has(ad.id)) E.comparados.delete(ad.id); else if(E.comparados.size<6) E.comparados.set(ad.id,ad); else return toast('Máximo de 6 anúncios'); desenharAbas(); return toast('Comparação atualizada');
+      case 'sn-project': return snipProject(ad);
       case 'ver': return mxMsg({ tipo: 'abrir', url: location.origin + '/ads/library/?id=' + ad.id });
       case 'link': return urlOk(ad.link) && mxMsg({ tipo: 'abrir', url: ad.link });
       case 'baixar': return mxMsg({ tipo: 'abrir', url: urlOk(ad.video) || urlOk(ad.thumb) || (location.origin + '/ads/library/?id=' + ad.id) });
@@ -811,6 +850,7 @@
     E.minhas = (await sget('mx_minhas')) || [];
     E.form = Object.assign(E.form, (await sget('mx_form')) || {});
     E.modelConfig = Object.assign(E.modelConfig,(await sget('snip_model_config'))||{});
+    E.projetos=(await sget('snip_projects'))||{}; E.tema=(await sget('snip_theme'))||'dark'; raiz.classList.toggle('sn-light',E.tema==='light');
     const f = await sget('mx_filtros');
     if (f) E.F = Object.assign(F0(), f, { ordem: f.ordem === 'nota' ? '' : (f.ordem || ''), bloq: Object.assign(F0().bloq, f.bloq || {}) });
     E.D = clonar(E.F);
