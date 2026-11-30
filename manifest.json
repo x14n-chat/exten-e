@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Minera Snip",
   "version": "2.0.0",
-  "description": "Encontre ofertas escaladas na Biblioteca de Anúncios da Meta, com filtros e lista local.",
+  "description": "Radar de anúncios da Meta, filtros, coleções e modelagem de ofertas com IA.",
   "icons": {
     "16": "icones/16.png",
     "32": "icones/32.png",
@@ -17,7 +17,8 @@
   },
   "permissions": [
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "downloads"
   ],
   "host_permissions": [
     "https://*.facebook.com/ads/library/*",
