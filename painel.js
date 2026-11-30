@@ -78,7 +78,7 @@
   const E = {
     tela: 'home', aberto: !fechadoNaSessao, pop: '',
     abas: [], ativa: null, live: new Map(), coletando: false, parar: false,
-    salvos: {}, ocultos: new Set(), bloqueados: {}, produto: '', minhas: [],
+    salvos: {}, ocultos: new Set(), bloqueados: {}, produto: '', modelConfig: {produto:'',publico:'',preco:''}, minhas: [],
     cats: null, idioma: 'pt', tipoKw: 'todos', catAberta: {}, visao: 'anuncios', midia: 'all', mostrar: 48, pid: '', maisBloq: false, anunAberto: false,
     form: { pais: 'BR', status: 'active', midia: 'all', alvo: '1000' },
     F: F0(), D: F0(), fAberto: false,
@@ -194,7 +194,7 @@
         ${t.pagina_id ? `<span class="ico">${I.pessoa}</span>` : flag(t.pais || 'BR')}<span class="t">${esc(t.termo)}</span>${t.estado === 'coletando' ? '<span class="mx-pulso"></span>' : ''}<i>${t.estado === 'coletando' ? (E.live.size || '…') : t.ads.length}</i><span class="x" data-fechar="${esc(String(t.id))}">${I.x}</span></button>`).join('') +
       `<button class="mx-aba novo ${E.tela === 'home' ? 'on' : ''}" data-novo="1" title="Nova busca">${I.mais}</button>
        <span class="esp"></span>
-       <button class="mx-chipbtn" data-tela="snip">Inteligência Snip</button><button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
+       <button class="mx-chipbtn" data-a="model-config" title="Configurar produto para modelagem">${I.ajustes} Meu produto</button><button class="mx-chipbtn" data-tela="snip">Inteligência Snip</button><button class="mx-chipbtn ${E.tela === 'salvos' ? 'on' : ''}" data-tela="salvos">${I.marca} Salvos <i>${Object.keys(E.salvos).length}</i></button>`;
   }
 
   function desenharCorpo() {
@@ -208,10 +208,22 @@
 
 
 
+
+  function snipConfig() {
+    modal('<div class="sn-model-modal"><h3>Meu produto</h3><p>Configuração opcional, salva neste navegador. Ao modelar, os campos preenchidos são enviados ao ChatGPT junto ao anúncio.</p><label>Produto<input id="sn-c-product" maxlength="500" placeholder="Ex.: Kit de atividades"></label><label>Público<input id="sn-c-public" maxlength="500" placeholder="Ex.: Professoras"></label><label>Preço<input id="sn-c-price" maxlength="100" placeholder="Ex.: R$ 9,90"></label><div class="mx-linha"><button class="sn-model-btn" id="sn-c-save">Salvar configuração</button><button class="mx-btn sec" id="sn-c-clear">Limpar</button><button class="mx-btn sec" id="sn-c-close">Fechar</button></div></div>',(f,close)=>{
+      const q=id=>f.querySelector(id);
+      const fields={produto:q('#sn-c-product'),publico:q('#sn-c-public'),preco:q('#sn-c-price')};
+      for(const k of Object.keys(fields))fields[k].value=E.modelConfig[k]||'';
+      q('#sn-c-save').onclick=async()=>{const obj={};for(const k of Object.keys(fields))obj[k]=fields[k].value.trim();await sset({snip_model_config:obj});E.modelConfig=obj;close();toast('Configuração salva');};
+      q('#sn-c-clear').onclick=()=>{for(const el of Object.values(fields))el.value='';};
+      q('#sn-c-close').onclick=close;
+    },true);
+  }
+
   function snipModelar(a,T) {
     const n=T&&mapas(T)._n.get(a.id);
     const info={...a,dias:a.ini?diasDe(a):null,destino:categoria(a),score:Snip.score(a,n?n.np:1),biblioteca:location.origin+'/ads/library/?id='+encodeURIComponent(a.id)};
-    const p=Snip.modelPrompt(info,{modo:'completa'});
+    const p=Snip.modelPrompt(info,E.modelConfig);
     // Deep link: ChatGPT may change support for the q parameter; clipboard is a fallback.
     const url='https://chatgpt.com/?q='+encodeURIComponent(p);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(p).catch(()=>{});
@@ -680,6 +692,7 @@
     const a = ac.dataset.a;
     const card = t.closest('.mx-ad'); const [ad, T] = card && card.dataset.id ? anuncioPorId(card.dataset.id) : [null, null];
     switch (a) {
+      case 'model-config': return snipConfig();
       case 'parar': E.parar = true; return;
       case 'novakw': return novaPalavra();
       case 'limpar': return limparFiltros();
@@ -797,6 +810,7 @@
     E.salvos = (await sget('mx_salvos')) || {};
     E.minhas = (await sget('mx_minhas')) || [];
     E.form = Object.assign(E.form, (await sget('mx_form')) || {});
+    E.modelConfig = Object.assign(E.modelConfig,(await sget('snip_model_config'))||{});
     const f = await sget('mx_filtros');
     if (f) E.F = Object.assign(F0(), f, { ordem: f.ordem === 'nota' ? '' : (f.ordem || ''), bloq: Object.assign(F0().bloq, f.bloq || {}) });
     E.D = clonar(E.F);
